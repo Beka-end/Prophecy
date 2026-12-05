@@ -2,307 +2,339 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1e2a4a">
+<meta name="theme-color" content="#0b0d10">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>СельЩит — раннее предупреждение о селях</title>
+<title>Prophecy</title>
 <style>
   :root{
-    --bg:#f4f5f7; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e5e7eb;
-    --low:#16a34a; --mod:#ca8a04; --high:#ea580c; --ext:#dc2626; --blue:#2563eb;
+    --bg:#0b0d10; --panel:#11151a; --line:#1f252d; --line2:#2a313b;
+    --ink:#e8e6e1; --dim:#8b929c; --faint:#59606a;
+    --low:#3fb68b; --mod:#e3b341; --high:#f0883e; --ext:#f85149; --rain:#4c8dff;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-  header{background:#1e2a4a;color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-  header h1{margin:0;font-size:20px}
-  header h1 .tag{font-weight:400;opacity:.75;font-size:14px;margin-left:8px}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  button,select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line2);border-radius:6px;padding:7px 12px;cursor:pointer;transition:border-color .15s,background .15s}
+  button:hover,select:hover{border-color:var(--dim)}
+  select option{background:var(--panel)}
+  .mono{font-family:var(--mono)}
+
+  /* ---------- верхняя панель */
+  .top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 28px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.01em}
+  .brand small{font-weight:400;color:var(--dim);font-size:13px;margin-left:6px}
   .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  select,button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:var(--ink);cursor:pointer}
-  .seg{display:inline-flex;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden}
-  .seg button{border:0;border-radius:0;background:#fff}
-  .seg button.on{background:#3b5bdb;color:#fff}
-  main{display:grid;grid-template-columns:1fr 320px;gap:20px;padding:20px 24px;max-width:1280px;margin:0 auto}
-  @media (max-width:900px){main{grid-template-columns:1fr}}
-  .card{background:var(--card);border-radius:14px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:20px}
-  .card h2{margin:0 0 4px;font-size:18px}
-  .sub{color:var(--muted);font-size:13px}
-  .banner{padding:10px 14px;border-radius:10px;font-size:14px;margin-bottom:16px;display:none}
-  .banner.sim{display:block;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412}
-  .banner.err{display:block;background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
-  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
-  @media (max-width:600px){.kpis{grid-template-columns:1fr}}
-  .kpi{border:1px solid var(--line);border-radius:12px;padding:12px}
-  .kpi .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-  .kpi .val{font-size:22px;font-weight:700;margin-top:4px}
-  .kpi .hint{font-size:12px;color:var(--muted);margin-top:2px}
-  .badge{display:inline-block;padding:3px 10px;border-radius:999px;color:#fff;font-weight:700;font-size:14px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-  .chip{background:#f1f5f9;border-radius:8px;padding:5px 9px;font-size:13px}
-  .chip b{font-weight:600}
-  .todo{border-radius:12px;padding:12px 16px;margin-top:14px}
-  .todo h3{margin:0 0 6px;font-size:15px}
-  .todo ul{margin:0;padding-left:20px}
-  .todo li{margin:3px 0}
-  svg text{font-size:11px;fill:#6b7280}
-  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
-  .legend i{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
-  /* phone */
-  .phone{width:280px;height:560px;margin:0 auto;border-radius:36px;background:#111;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);position:sticky;top:20px}
-  .screen{width:100%;height:100%;border-radius:26px;background:linear-gradient(160deg,#334155,#0f172a);overflow:hidden;position:relative;color:#fff}
-  .notch{width:90px;height:20px;background:#111;border-radius:0 0 14px 14px;margin:0 auto}
-  .clock{text-align:center;font-size:48px;font-weight:300;margin-top:26px}
-  .date{text-align:center;font-size:13px;opacity:.8}
-  .notif{margin:22px 10px 0;background:rgba(255,255,255,.95);color:#111;border-radius:16px;padding:10px 12px;font-size:12.5px;line-height:1.35;transform:translateY(-10px);opacity:0;transition:all .4s}
+  .controls > *{background:rgba(11,13,16,.6);backdrop-filter:blur(6px)}
+  .seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+  .seg button{border:0;border-radius:0;padding:7px 11px;color:var(--dim)}
+  .seg button.on{background:var(--ink);color:var(--bg)}
+  #btnLocate{border-color:var(--ink)}
+
+  /* ---------- hero с 3D */
+  .hero{position:relative;height:min(62vh,600px);min-height:420px;overflow:hidden;border-bottom:1px solid var(--line)}
+  #terrain{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none}
+  .hero-info{position:absolute;left:28px;bottom:30px;z-index:3;max-width:640px}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  .big{font-size:clamp(44px,8vw,92px);font-weight:700;letter-spacing:-.035em;line-height:.95;margin:10px 0 12px;transition:color .4s}
+  .hero-sub{font-size:18px;color:var(--ink);opacity:.9}
+  .hero-sub b{font-family:var(--mono);font-weight:500}
+  .scale{position:absolute;right:28px;bottom:34px;z-index:3;display:flex;gap:3px;align-items:flex-end}
+  .scale div{width:34px;height:4px;border-radius:1px;opacity:.25;transition:opacity .3s,height .3s}
+  .scale div.on{opacity:1;height:8px}
+  .coords{position:absolute;right:28px;top:76px;z-index:3;text-align:right;font-family:var(--mono);font-size:11px;color:var(--faint);line-height:1.6}
+
+  /* ---------- основная часть */
+  .wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+  .banner{display:none;margin:22px 0 0;padding:10px 14px;border:1px dashed var(--line2);border-radius:6px;font-size:14px;color:var(--dim)}
+  .banner.show{display:block}
+  .banner.err{border-color:var(--ext);color:#ffb3ad}
+  main{display:grid;grid-template-columns:1fr 300px;gap:40px;padding:30px 0 40px}
+  @media (max-width:960px){main{grid-template-columns:1fr} .phone-col{order:-1}}
+  section{margin-bottom:40px}
+  h2{font-size:13px;font-family:var(--mono);font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 14px;display:flex;align-items:center;gap:10px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .loc{display:none;padding:16px 18px;border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:6px;margin-bottom:30px}
+  .loc.show{display:block}
+  .loc .addr{font-size:17px}
+  .loc .dist{color:var(--dim);font-size:14px;margin-top:4px}
+  .loc .msg{margin-top:10px;font-size:15px}
+
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:6px}
+  @media (max-width:640px){.tiles{grid-template-columns:1fr}}
+  .tile{padding:18px;border-right:1px solid var(--line)}
+  .tile:last-child{border-right:0}
+  @media (max-width:640px){.tile{border-right:0;border-bottom:1px solid var(--line)} .tile:last-child{border-bottom:0}}
+  .tile .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+  .tile .val{font-size:30px;font-weight:600;letter-spacing:-.02em;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+  .tile .hint{font-size:13px;color:var(--dim)}
+
+  .chart-box{margin-top:18px;border:1px solid var(--line);border-radius:6px;padding:14px 14px 8px}
+  svg text{font-family:var(--mono);font-size:10px;fill:var(--faint)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin:4px 4px 6px}
+  .legend i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}
+
+  .why{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .why div{background:var(--bg);padding:12px 14px}
+  .why span{display:block;font-size:12px;color:var(--dim)}
+  .why b{display:block;font-family:var(--mono);font-weight:500;font-size:17px;margin-top:4px}
+
+  .todo{list-style:none;margin:0;padding:0;counter-reset:n}
+  .todo li{counter-increment:n;display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:17px;line-height:1.4}
+  .todo li::before{content:counter(n,decimal-leading-zero);font-family:var(--mono);font-size:13px;color:var(--faint);padding-top:3px}
+
+  .fire-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .fire-head .lv{font-size:28px;font-weight:700;letter-spacing:-.02em}
+  .fire-head .sub{color:var(--dim);font-size:14px}
+
+  /* ---------- телефон */
+  .phone-col{position:sticky;top:20px;align-self:start}
+  @media (max-width:960px){.phone-col{position:static}}
+  .phone{width:270px;height:540px;margin:0 auto;border:1px solid var(--line2);border-radius:38px;padding:10px;background:#07080a}
+  .screen{height:100%;border-radius:29px;background:radial-gradient(120% 80% at 50% 0%,#1a2029,#0b0d10);overflow:hidden;position:relative}
+  .notch{width:84px;height:22px;background:#07080a;border-radius:0 0 14px 14px;margin:0 auto}
+  .clock{text-align:center;font-size:56px;font-weight:200;letter-spacing:-.02em;margin-top:22px;font-variant-numeric:tabular-nums}
+  .date{text-align:center;font-size:13px;color:var(--dim)}
+  .notif{margin:26px 10px 0;background:#1b2028;border:1px solid var(--line2);border-radius:16px;padding:11px 13px;font-size:12.5px;line-height:1.4;transform:translateY(-12px) scale(.97);opacity:0;transition:all .45s cubic-bezier(.2,.8,.2,1)}
   .notif.show{transform:none;opacity:1}
-  .notif .app{display:flex;align-items:center;gap:6px;font-size:11px;color:#555;margin-bottom:4px}
-  .notif .app i{width:16px;height:16px;border-radius:4px;background:#dc2626;display:inline-block}
-  .notif b{display:block;font-size:13.5px;margin-bottom:2px}
-  .sms{margin:10px 10px 0;background:#e5e7eb;color:#111;border-radius:14px;padding:8px 11px;font-size:11.5px;opacity:0;transition:opacity .4s .3s}
+  .notif .app{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim);margin-bottom:5px}
+  .notif .app i{width:16px;height:16px;border-radius:4px;display:inline-block;background:var(--ext)}
+  .notif b{display:block;font-size:14px;margin-bottom:2px}
+  .sms{margin:8px 10px 0;background:#2a313b;border-radius:14px;padding:9px 12px;font-size:11.5px;opacity:0;transition:opacity .4s .25s}
   .sms.show{opacity:1}
-  .phone-ctrl{text-align:center;margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-  .shake{animation:shake .5s}
-  @keyframes shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
-  .loc{border-left:5px solid #3b5bdb}
-  .loc.far{border-left-color:var(--low)}
-  .loc.near{border-left-color:var(--high)}
-  .btn-main{background:#3b5bdb;color:#fff;border-color:#3b5bdb;font-weight:600}
-  .alerts-box{background:#fff;border-radius:14px;padding:14px;margin-top:16px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-  .alerts-box button{width:100%}
-  .alerts-box.on button{background:#16a34a;color:#fff;border-color:#16a34a}
-  footer{max-width:1280px;margin:0 auto;padding:0 24px 30px;color:var(--muted);font-size:12px}
-  .muted{color:var(--muted)}
-  .loading{opacity:.5;pointer-events:none}
+  .shake{animation:shake .45s}
+  @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+  .side-ctrl{margin-top:16px;display:grid;gap:8px}
+  .side-ctrl button{width:100%;padding:11px}
+  #btnAlerts{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+  #btnAlerts.on{background:transparent;color:var(--low);border-color:var(--low)}
+  .side-note{font-size:12px;color:var(--faint);text-align:center;line-height:1.5;margin:4px 0 0}
+
+  footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:12px;color:var(--faint);line-height:1.6}
+
+ @media (max-width:700px){
+    .top{padding:14px 16px;gap:10px}
+    .brand small{display:none}
+    .controls{width:100%}
+    #place{flex:1;min-width:0}
+    .coords,.scale{display:none}
+    .hero{height:520px}
+    .hero-info{left:16px;right:16px;bottom:22px}
+    .hero-sub{font-size:16px}
+    .wrap{padding:0 16px}
+  }
+  .reveal{opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s}
+  .reveal.in{opacity:1;transform:none}
+  .loading .big{opacity:.4}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>🏔 <span data-i="brand"></span> <span class="tag" data-i="tagline"></span></h1>
-  <div class="controls">
-    <button id="btnLocate" class="btn-main" data-i="locate"></button>
-    <select id="place"></select>
-    <div class="seg" id="mode">
-      <button data-mode="live" class="on" data-i="live"></button>
-      <button data-mode="sim" data-i="sim"></button>
+
+<div class="hero">
+  <canvas id="terrain"></canvas>
+  <div class="top">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M2 20 L9 9 L13 14 L17 6 L24 20"/><path d="M5 23 H21" opacity=".5"/><circle cx="17" cy="6" r="2.2" fill="#f0883e" stroke="none"/>
+      </svg>
+      Prophecy <small data-i="tagline"></small>
     </div>
-    <div class="seg" id="lang">
-      <button data-lang="ru" class="on">RU</button>
-      <button data-lang="kz">KZ</button>
+    <div class="controls">
+      <button id="btnLocate" data-i="locate"></button>
+      <select id="place"></select>
+      <div class="seg" id="mode"><button data-mode="live" class="on" data-i="live"></button><button data-mode="sim" data-i="sim"></button></div>
+      <div class="seg" id="lang"><button data-lang="ru" class="on">RU</button><button data-lang="kz">KZ</button></div>
     </div>
   </div>
-</header>
+  <div class="coords" id="coords"></div>
+  <div class="hero-info">
+    <div class="eyebrow" id="heroEyebrow"></div>
+    <div class="big" id="heroLevel">—</div>
+    <div class="hero-sub" id="heroSub"></div>
+  </div>
+  <div class="scale" id="scale"><div style="background:var(--low)"></div><div style="background:var(--mod)"></div><div style="background:var(--high)"></div><div style="background:var(--ext)"></div></div>
+</div>
 
-<main>
-  <section id="content">
-    <div id="banner" class="banner"></div>
-    <div id="locCard" class="card loc" style="display:none"></div>
+<div class="wrap">
+  <div id="banner" class="banner"></div>
+  <main>
+    <div>
+      <div id="locCard" class="loc"></div>
 
-    <div class="card">
-      <h2>🏔 <span data-i="selTitle"></span> <span id="selBadge" class="badge">—</span></h2>
-      <div class="sub" id="placeNote"></div>
-      <div class="kpis">
-        <div class="kpi"><div class="lbl" data-i="kNow"></div><div class="val" id="kNow">—</div><div class="hint" id="kNowHint"></div></div>
-        <div class="kpi"><div class="lbl" data-i="kWhen"></div><div class="val" id="kWhen">—</div><div class="hint" id="kWhenHint"></div></div>
-        <div class="kpi"><div class="lbl" data-i="kProb"></div><div class="val" id="kProb">—</div><div class="hint" id="kProbHint"></div></div>
-      </div>
-      <div class="sub" data-i="factors"></div>
-      <div class="chips" id="selChips"></div>
+      <section class="reveal">
+        <h2 data-i="hSel"></h2>
+        <div class="tiles">
+          <div class="tile"><div class="lbl" data-i="kNow"></div><div class="val" id="kNow">—</div><div class="hint" id="kNowHint"></div></div>
+          <div class="tile"><div class="lbl" data-i="kWhen"></div><div class="val" id="kWhen">—</div><div class="hint" id="kWhenHint"></div></div>
+          <div class="tile"><div class="lbl" data-i="kProb"></div><div class="val" id="kProb">—</div><div class="hint" id="kProbHint"></div></div>
+        </div>
+        <div class="chart-box">
+          <svg id="chart" viewBox="0 0 820 250" width="100%"></svg>
+          <div class="legend">
+            <span><i style="background:var(--rain)"></i><span data-i="lgP"></span></span>
+            <span><i style="background:var(--ink)"></i><span data-i="lgIdx"></span></span>
+            <span><i style="background:rgba(240,136,62,.35);height:8px"></i><span data-i="lgBand"></span></span>
+            <span><i style="background:var(--high);height:1px"></i><span data-i="lgThr"></span></span>
+          </div>
+        </div>
+      </section>
 
-      <div style="margin-top:16px">
-        <svg id="chart" viewBox="0 0 820 270" width="100%"></svg>
-        <div class="legend">
-          <span><i style="background:#93c5fd"></i><span data-i="lgP"></span></span>
-          <span><i style="background:#1d2330;height:3px"></i><span data-i="lgIdx"></span></span>
-          <span><i style="background:rgba(234,88,12,.2)"></i><span data-i="lgBand"></span></span>
-          <span><i style="background:#ea580c;height:2px"></i><span data-i="lgThr"></span></span>
+      <section class="reveal">
+        <h2 data-i="hWhy"></h2>
+        <div class="why" id="selWhy"></div>
+      </section>
+
+      <section class="reveal">
+        <h2 data-i="hTodo"></h2>
+        <ol class="todo" id="selTodo"></ol>
+      </section>
+
+      <section class="reveal">
+        <h2 data-i="hFire"></h2>
+        <div class="fire-head"><span class="lv" id="fireLevel">—</span><span class="sub" id="fireSub"></span></div>
+        <div class="why" id="fireWhy"></div>
+        <ol class="todo" id="fireTodo" style="margin-top:6px"></ol>
+      </section>
+    </div>
+
+    <div class="phone-col">
+      <div class="phone" id="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <div class="clock" id="pClock">--:--</div>
+          <div class="date" id="pDate"></div>
+          <div class="notif" id="notif"><div class="app"><i></i><span id="nApp"></span></div><b id="nTitle"></b><span id="nBody"></span></div>
+          <div class="sms" id="sms"></div>
         </div>
       </div>
-
-      <div class="todo" id="selTodo"></div>
-    </div>
-
-    <div class="card">
-      <h2>🔥 <span data-i="fireTitle"></span> <span id="fireBadge" class="badge">—</span> <span class="sub" data-i="fireSub"></span></h2>
-      <div class="chips" id="fireChips" style="margin-top:10px"></div>
-      <div class="todo" id="fireTodo"></div>
-    </div>
-  </section>
-
-  <aside>
-    <div class="phone" id="phone">
-      <div class="screen">
-        <div class="notch"></div>
-        <div class="clock" id="pClock">--:--</div>
-        <div class="date" id="pDate"></div>
-        <div class="notif" id="notif">
-          <div class="app"><i></i><span id="nApp"></span></div>
-          <b id="nTitle"></b>
-          <span id="nBody"></span>
-        </div>
-        <div class="sms" id="sms"></div>
+      <div class="side-ctrl">
+        <button id="btnAlerts"></button>
+        <p class="side-note" data-i="alertsHint"></p>
+        <button id="btnNotify" data-i="notifyBtn"></button>
+        <p class="side-note" data-i="channels"></p>
       </div>
     </div>
-    <div class="phone-ctrl">
-      <button id="btnNotify" data-i="notifyBtn"></button>
-    </div>
-    <p class="sub" style="text-align:center;margin-top:10px" data-i="channels"></p>
-    <div class="alerts-box" id="alertsBox"><button id="btnAlerts"></button><p class="sub" style="margin:8px 0 0" data-i="alertsHint"></p></div>
-  </aside>
-</main>
-
-<footer data-i="footer"></footer>
+  </main>
+  <footer data-i="footer"></footer>
+</div>
 
 <script>
 // ================================================================ НАСТРОЙКИ
-// Ключ NASA FIRMS (бесплатно: firms.modaps.eosdis.nasa.gov/api/map_key). Пусто = блок со спутниковыми очагами скрыт.
+// Ключ NASA FIRMS (бесплатно: firms.modaps.eosdis.nasa.gov/api/map_key). Пусто = спутниковые очаги не показываются.
 const FIRMS_KEY = "7526f5d4f9fe6cf03340bca3eb929dee";
 
 const PLACES = [
-  {id:"medeu",   lat:43.157, lon:77.059,
-   ru:{name:"Медеу / Шымбулак", note:"Ущелье Малой Алматинки, над городом — селезащитная плотина Медеу"},
-   kz:{name:"Медеу / Шымбұлақ", note:"Кіші Алматы шатқалы, қаланың үстінде — Медеудің селден қорғау бөгеті"}},
-  {id:"bao",     lat:43.050, lon:76.985,
-   ru:{name:"Большое Алматинское озеро", note:"Ущелье Большой Алматинки, популярный туристический маршрут"},
-   kz:{name:"Үлкен Алматы көлі", note:"Үлкен Алматы шатқалы, танымал туристік бағыт"}},
-  {id:"talgar",  lat:43.300, lon:77.240,
-   ru:{name:"Талгар", note:"Город у выхода реки Талгар из гор"},
-   kz:{name:"Талғар", note:"Талғар өзені таудан шығатын жердегі қала"}},
-  {id:"kaskelen",lat:43.200, lon:76.620,
-   ru:{name:"Каскелен", note:"Город у выхода реки Каскелен из гор"},
-   kz:{name:"Қаскелең", note:"Қаскелең өзені таудан шығатын жердегі қала"}},
+  {id:"medeu",   lat:43.157, lon:77.059, ru:{name:"Медеу"},                     kz:{name:"Медеу"}},
+  {id:"bao",     lat:43.050, lon:76.985, ru:{name:"Большое Алматинское озеро"}, kz:{name:"Үлкен Алматы көлі"}},
+  {id:"talgar",  lat:43.300, lon:77.240, ru:{name:"Талгар"},                    kz:{name:"Талғар"}},
+  {id:"kaskelen",lat:43.200, lon:76.620, ru:{name:"Каскелен"},                  kz:{name:"Қаскелең"}},
 ];
-// Селеопасные реки у Алматы (места выхода рек из гор, координаты примерные)
+// Селеопасные реки у Алматы (места выхода из гор, координаты примерные)
 const ZONES = [
-  {ru:"Малая Алматинка (Медеу)",  kz:"Кіші Алматы (Медеу)",     lat:43.157, lon:77.059},
-  {ru:"Большая Алматинка (БАО)",  kz:"Үлкен Алматы (көл)",      lat:43.050, lon:76.985},
-  {ru:"Аксай",                    kz:"Ақсай",                   lat:43.100, lon:76.820},
-  {ru:"Каргалинка",               kz:"Қарғалы",                 lat:43.140, lon:76.860},
-  {ru:"Каскелен",                 kz:"Қаскелең",                lat:43.200, lon:76.620},
-  {ru:"Талгар",                   kz:"Талғар",                  lat:43.300, lon:77.240},
-  {ru:"Есик (Иссык)",             kz:"Есік",                    lat:43.330, lon:77.460},
+  {ru:"Малая Алматинка", kz:"Кіші Алматы",  lat:43.157, lon:77.059},
+  {ru:"Большая Алматинка",kz:"Үлкен Алматы",lat:43.050, lon:76.985},
+  {ru:"Аксай",           kz:"Ақсай",        lat:43.100, lon:76.820},
+  {ru:"Каргалинка",      kz:"Қарғалы",      lat:43.140, lon:76.860},
+  {ru:"Каскелен",        kz:"Қаскелең",     lat:43.200, lon:76.620},
+  {ru:"Талгар",          kz:"Талғар",       lat:43.300, lon:77.240},
+  {ru:"Есик",            kz:"Есік",         lat:43.330, lon:77.460},
 ];
-const FAR_KM = 30;   // дальше — сель не угрожает
-const NEAR_KM = 5;   // ближе — человек у самого русла
-const HIGH = 50; // порог «высокий риск»
+const FAR_KM = 30, NEAR_KM = 5, HIGH = 50;
 const LEVELS = [
-  {min:75, ru:"ОЧЕНЬ ОПАСНО", kz:"ӨТЕ ҚАУІПТІ", color:"var(--ext)", bg:"#fef2f2"},
-  {min:50, ru:"ОПАСНО",       kz:"ҚАУІПТІ",     color:"var(--high)",bg:"#fff7ed"},
-  {min:25, ru:"ОСТОРОЖНО",    kz:"АБАЙ БОЛЫҢЫЗ",     color:"var(--mod)", bg:"#fefce8"},
-  {min:0,  ru:"НЕ ОПАСНО",    kz:"ҚАУІПСІЗ",      color:"var(--low)", bg:"#f0fdf4"},
+  {min:75, ru:"Очень опасно", kz:"Өте қауіпті",  color:"#f85149"},
+  {min:50, ru:"Опасно",       kz:"Қауіпті",      color:"#f0883e"},
+  {min:25, ru:"Осторожно",    kz:"Абай болыңыз", color:"#e3b341"},
+  {min:0,  ru:"Спокойно",     kz:"Тыныш",        color:"#3fb68b"},
 ];
 const level = s => LEVELS.find(l => s >= l.min);
-const lvlIdx = s => LEVELS.length - 1 - LEVELS.findIndex(l => s >= l.min); // 0 низкий .. 3 чрезвычайный
+const lvlIdx = s => LEVELS.length - 1 - LEVELS.findIndex(l => s >= l.min);
 
-// ================================================================ ТЕКСТЫ RU / KZ
+// ================================================================ ТЕКСТЫ
 const T = {
  ru: {
-  brand:"СельЩит", tagline:"заранее предупреждаем о селях в горах Алматы", live:"Реальные данные", sim:"Симуляция",
-  selTitle:"Риск селя", fireTitle:"Риск пожара", fireSub:"· тот же сервис предупреждает и о пожарах",
-  kNow:"Сейчас", kWhen:"Когда станет опасно", kProb:"Насколько точно",
-  factors:"Почему такой прогноз (ближайшие 3 дня):",
-  lgP:"Дождь (мм в час)", lgIdx:"Уровень опасности", lgBand:"От лучшего до худшего варианта прогноза", lgThr:"Линия опасности",
-  notifyBtn:"🔔 Уведомление в браузере",
-  channels:"В жизни это сообщение получат все: в приложении, по SMS от МЧС и через сирены.",
-  footer:"<b>Откуда данные:</b> прогнозы погоды мировых метеослужб (Европа — ECMWF, Германия — DWD, США — NOAA) через сервис Open-Meteo и спутники NASA (пожары). Это учебный прототип: опасность считается по погоде — сильный дождь, жара в горах (тают ледники), мокрая земля, тающий снег. Перед настоящим запуском правила нужно проверить вместе с Казселезащитой МЧС. При опасности слушайте МЧС и звоните 112.",
-  simBanner:"🧪 <b>ПРИМЕР (не настоящие данные):</b> лето, 10 дней жары без дождя, потом сильный ливень. Показываем, как система предупреждает заранее.",
-  liveErr:e=>`Нет интернета или сервис не ответил (${e}). Показываем пример.`,
-  nowHint:(s,p)=>`Опасность: ${s} из 100. Дождь за последние сутки: ${p} мм`,
-  dangerNow:"уже сейчас", inH:r=>`через ~${r} ч`, notExpected:"не ожидается",
-  whenHint:(t,ens)=>`Примерно ${t}${ens?". Разные прогнозы дают разное время, поэтому указан промежуток":""}`,
-  noCross:(m,t)=>`В ближайшие 3 дня опасности нет. Самый неспокойный момент: ${t} (${m} из 100)`,
-  conf:p=>p>=70?"почти наверняка":p>=30?"возможно":"маловероятно",
-  probHint:(c,k,n,m)=>`${c}: мы проверили ${n} вариантов прогноза погоды — опасность есть в ${k} из них`,
-  na:"нет данных", noEns:"Не удалось сверить с другими прогнозами",
-  synth:"пример",
-  cR3:"🌧 Самый сильный ливень (за 3 часа)", cR24:"☔ Дождь за сутки", cFL:"🧊 В горах тепло до высоты", cSM:"🟫 Насколько мокрая земля", mm:"мм", m:"м",
-  todo:lv=>"✅ Что делать", todoFire:"✅ Что делать",
-  fT:"🌡 Температура", fRH:"💧 Влажность воздуха", fW:"💨 Ветер", kmh:"км/ч", fDry:"☀️ Дней без дождя",
-  fSnow:"❄️ Лежит снег — пожар маловероятен", fPeak:"🕒 Самое опасное время",
-  firms:(n,d)=>n?`🛰 Очаги NASA FIRMS за 5 дней (100 км): <b>${n}</b>, ближайший <b>${d} км</b>`:"🛰 NASA FIRMS: очагов в радиусе 100 км за 5 дней нет",
-  firmsErr:"🛰 NASA FIRMS: не удалось загрузить",
-  chNow:"сейчас", chPast:"что было (2 дня)", chFc:"прогноз (3 дня)",
-  app:"СельЩит · сейчас",
-  aTitle:lv=>`⚠️ Сель: ${lv}`,
-  aBody:(p,w,pr)=>`${p}. Сель возможен ${w}. Вероятность: ${pr}. Не ходите в ущелья, отойдите от реки повыше. Помощь: 112.`,
-  aOk:p=>`${p}: селевая опасность низкая. Хорошего дня!`,
-  sms:"SMS от МЧС: Возможен сель. Не подходите к рекам. 112",
+  tagline:"сели и пожары — заранее", live:"Сейчас", sim:"Пример", locate:"Где я?", myPlace:"Моё место",
+  hSel:"Сель", hWhy:"Почему", hTodo:"Что делать", hFire:"Пожар",
+  kNow:"Сейчас", kWhen:"Когда опасно", kProb:"Точность",
+  eyebrow:p=>`Сель · ${p}`,
+  heroWhen:w=>`Опасно <b>${w}</b>`, heroCalm:"Ближайшие 3 дня — спокойно", heroProb:p=>` · точность <b>${p}%</b>`,
+  lgP:"Дождь", lgIdx:"Опасность", lgBand:"Разброс прогнозов", lgThr:"Порог",
+  nowHint:(s,p)=>`${s} из 100 · дождь за сутки ${p} мм`,
+  dangerNow:"уже сейчас", inH:r=>`через ${r} ч`, notExpected:"не ждём",
+  whenHint:t=>`≈ ${t}`, noCross:"3 дня всё спокойно",
+  probHint:(k,n)=>`совпало в ${k} из ${n} прогнозов`, na:"—", noEns:"сверить не удалось",
+  wR3:"Ливень за 3 часа", wR24:"Дождь за сутки", wFL:"В горах тепло до", wSM:"Земля мокрая на", mm:"мм", m:"м",
+  fT:"Температура", fRH:"Влажность", fW:"Ветер", kmh:"км/ч", fDry:"Дней без дождя", fSnow:"Лежит снег — пожар маловероятен",
+  fPeak:p=>`пик — ${p}`, firms:(n,d)=>n?`Спутник NASA: ${n} очагов в 100 км, ближайший ${d} км`:"Спутник NASA: очагов рядом нет", firmsErr:"Спутник NASA: нет связи",
+  chNow:"сейчас", chPast:"2 дня назад", chFc:"прогноз на 3 дня",
+  simBanner:"Пример: 10 дней жары, потом ливень. Данные не настоящие — так система предупреждает заранее.",
+  liveErr:e=>`Нет связи с сервисом погоды (${e}). Показываем пример.`,
+  locating:"Определяем ваше место…", geoErr:"Не получилось определить место. Разрешите геолокацию или выберите место из списка.",
+  youAre:a=>`Вы здесь: <b>${a}</b>`, nearest:(z,d)=>`Ближайшая опасная река — ${z}, ${d} км`,
+  farMsg:"Вы далеко от гор. Сель вам не угрожает.", nearMsg:"Вы рядом с опасной рекой. Заранее узнайте, куда подняться выше.",
+  midMsg:"Сель может дойти сюда по руслу реки. Следите за предупреждениями.",
+  alertsOff:"Включить оповещения", alertsOn:"Оповещения включены ✓", alertsDenied:"Браузер запретил уведомления. Разрешите их в настройках сайта.",
+  alertsHint:"Без регистрации. Всё хранится только в вашем телефоне.",
+  notifyBtn:"Проверить уведомление", channels:"В жизни сообщение получат все: приложение, SMS от МЧС, сирены.",
+  footer:"Данные: Open-Meteo (ECMWF, DWD, NOAA), спутники NASA FIRMS, OpenStreetMap. Учебный прототип: правила оценки нужно проверить вместе с Казселезащитой МЧС. При опасности — 112.",
+  app:"Prophecy · сейчас", aTitle:lv=>`Сель: ${lv}`,
+  aBody:(p,w,pr)=>`${p}. Опасно ${w}. Точность ${pr}. Не ходите в ущелья, отойдите от реки повыше. Помощь: 112.`,
+  aOk:p=>`${p}: всё спокойно.`, sms:"МЧС: Возможен сель. Не подходите к рекам. 112",
+  fTitle:lv=>`Пожар: ${lv}`, fBody:p=>`${p}. Жарко, сухо, ветрено. Не разводите огонь. Увидели дым — 112.`,
   locale:"ru-RU",
-  locate:"📍 Где я?", myPlace:"📍 Моё место", locating:"Определяем ваше место…",
-  geoErr:"Не получилось определить место. Разрешите доступ к геолокации в браузере или выберите место из списка.",
-  youAre:a=>`📍 Вы здесь: <b>${a}</b>`, nearest:(z,d)=>`Ближайшая селеопасная река: <b>${z}</b> — ${d} км`,
-  farMsg:"🟢 Вы далеко от гор — сель вам не угрожает. Пожар и погоду всё равно показываем.",
-  nearMsg:"🟠 Вы совсем рядом с селеопасной рекой. Узнайте заранее, куда подняться повыше.",
-  midMsg:"Вы в зоне, где сель может дойти по руслу реки. Следите за предупреждениями.",
-  alertsOff:"🔔 Включить оповещения", alertsOn:"✅ Оповещения включены (выключить)",
-  alertsHint:"Без регистрации: всё хранится только в вашем телефоне. Проверяем каждые 15 минут, пока приложение открыто.",
-  alertsDenied:"Браузер запретил уведомления. Разрешите их в настройках сайта.",
-  fTitle:lv=>`🔥 Пожар: ${lv}`, fBody:p=>`${p}. Жарко, сухо и ветрено — пожар начинается легко. Не разводите огонь. Увидели дым — 112.`,
   advice:{
-   sel:[
-    ["Всё спокойно.","Перед походом в горы загляните сюда."],
-    ["Следите за обновлениями прогноза.","Не ставьте палатки у русел рек и в узких ущельях.","Заранее узнайте, как быстро подняться повыше."],
-    ["Не ходите в ущелья (Малая и Большая Алматинка, Талгар, Каскелен).","Не стойте у рек и на мостах.","Жителям предгорий: соберите документы, лекарства, воду.","Держите телефон заряженным, следите за сообщениями МЧС."],
-    ["Сразу уходите от реки вверх по склону — не вдоль реки.","Не пытайтесь переходить реку или переезжать затопленную дорогу.","Помогите пожилым соседям и детям.","Звоните 112."]],
-   fire:[
-    ["Пожара можно не бояться."],
-    ["Разводите огонь только в оборудованных местах и полностью тушите костры."],
-    ["Не разводите костры, не жгите траву и мусор.","Не оставляйте стекло и окурки на склонах."],
-    ["Полный запрет на огонь в горах и лесу.","Увидели дым — сообщите в 112 и уходите против ветра."]]},
+   sel:[["Всё спокойно.","Перед походом в горы загляните сюда."],
+        ["Следите за прогнозом.","Не ставьте палатки у рек.","Узнайте, как быстро подняться повыше."],
+        ["Не ходите в ущелья.","Не стойте у рек и на мостах.","Соберите документы, лекарства, воду.","Зарядите телефон."],
+        ["Уходите от реки вверх по склону — не вдоль реки.","Не переходите реку и затопленную дорогу.","Помогите пожилым соседям и детям.","Звоните 112."]],
+   fire:[["Пожара можно не бояться."],
+        ["Огонь — только в оборудованных местах, тушите до конца."],
+        ["Не разводите костры и не жгите траву.","Не оставляйте стекло и окурки."],
+        ["Огонь в горах запрещён.","Увидели дым — 112, уходите против ветра."]]},
  },
  kz: {
-  brand:"СелҚалқан", tagline:"Алматы тауларындағы сел туралы алдын ала ескертеміз", live:"Нақты деректер", sim:"Симуляция",
-  selTitle:"Сел қаупі", fireTitle:"Өрт қаупі", fireSub:"· бұл сервис өрт туралы да ескертеді",
-  kNow:"Қазір", kWhen:"Қашан қауіпті болады", kProb:"Қаншалықты нақты",
-  factors:"Болжам неге осындай (алдағы 3 күн):",
-  lgP:"Жаңбыр (сағатына мм)", lgIdx:"Қауіп деңгейі", lgBand:"Болжамның ең жақсы мен ең жаман нұсқасы", lgThr:"Қауіп сызығы",
-  notifyBtn:"🔔 Браузердегі хабарландыру",
-  channels:"Шын өмірде бұл хабарды бәрі алады: қосымшада, ТЖМ-нің SMS-і арқылы және сиреналармен.",
-  footer:"<b>Деректер қайдан:</b> әлемдік метеоқызметтердің ауа райы болжамы (Еуропа — ECMWF, Германия — DWD, АҚШ — NOAA) Open-Meteo сервисі арқылы және NASA спутниктері (өрттер). Бұл оқу прототипі: қауіп ауа райы бойынша есептеледі — қатты жаңбыр, таудағы ыстық (мұздықтар ериді), дымқыл жер, еріген қар. Шын іске қоспас бұрын ережелерді ТЖМ «Қазселденқорғау» мекемесімен бірге тексеру керек. Қауіп кезінде ТЖМ-ді тыңдаңыз және 112-ге қоңырау шалыңыз.",
-  simBanner:"🧪 <b>МЫСАЛ (нақты деректер емес):</b> жаз, 10 күн жаңбырсыз ыстық, содан кейін қатты нөсер. Жүйе қалай алдын ала ескертетінін көрсетеміз.",
-  liveErr:e=>`Интернет жоқ немесе сервис жауап бермеді (${e}). Мысал көрсетілді.`,
-  nowHint:(s,p)=>`Қауіп: 100-ден ${s}. Соңғы тәуліктегі жаңбыр: ${p} мм`,
-  dangerNow:"қазірдің өзінде", inH:r=>`~${r} сағаттан кейін`, notExpected:"күтілмейді",
-  whenHint:(t,ens)=>`Шамамен ${t}${ens?". Әр болжам әр уақыт береді, сондықтан аралық көрсетілген":""}`,
-  noCross:(m,t)=>`Алдағы 3 күнде қауіп жоқ. Ең мазасыз сәт: ${t} (100-ден ${m})`,
-  conf:p=>p>=70?"сөзсіз дерлік":p>=30?"мүмкін":"екіталай",
-  probHint:(c,k,n,m)=>`${c}: біз ауа райы болжамының ${n} нұсқасын тексердік — олардың ${k}-інде қауіп бар`,
-  na:"дерек жоқ", noEns:"Басқа болжамдармен салыстыру мүмкін болмады",
-  synth:"мысал",
-  cR3:"🌧 Ең қатты нөсер (3 сағатта)", cR24:"☔ Тәуліктегі жаңбыр", cFL:"🧊 Тауда жылы ауа биіктігі", cSM:"🟫 Жер қаншалықты дымқыл", mm:"мм", m:"м",
-  todo:lv=>"✅ Не істеу керек", todoFire:"✅ Не істеу керек",
-  fT:"🌡 Температура", fRH:"💧 Ауа ылғалдылығы", fW:"💨 Жел", kmh:"км/сағ", fDry:"☀️ Жаңбырсыз күндер",
-  fSnow:"❄️ Қар жатыр — өрт екіталай", fPeak:"🕒 Ең қауіпті уақыт",
-  firms:(n,d)=>n?`🛰 NASA FIRMS ошақтары, 5 күн (100 км): <b>${n}</b>, ең жақыны <b>${d} км</b>`:"🛰 NASA FIRMS: 5 күнде 100 км радиуста ошақ жоқ",
-  firmsErr:"🛰 NASA FIRMS: жүктеу мүмкін болмады",
-  chNow:"қазір", chPast:"не болды (2 күн)", chFc:"болжам (3 күн)",
-  app:"СелҚалқан · қазір",
-  aTitle:lv=>`⚠️ Сел: ${lv}`,
-  aBody:(p,w,pr)=>`${p}. Сел ${w} болуы мүмкін. Ықтималдығы: ${pr}. Шатқалдарға бармаңыз, өзеннен алыс биікке шығыңыз. Көмек: 112.`,
-  aOk:p=>`${p}: сел қаупі төмен.`,
-  sms:"ТЖМ SMS: Сел болуы мүмкін. Өзенге жақындамаңыз. 112",
+  tagline:"сел мен өрт — алдын ала", live:"Қазір", sim:"Мысал", locate:"Мен қайдамын?", myPlace:"Менің орным",
+  hSel:"Сел", hWhy:"Неге", hTodo:"Не істеу керек", hFire:"Өрт",
+  kNow:"Қазір", kWhen:"Қашан қауіпті", kProb:"Дәлдік",
+  eyebrow:p=>`Сел · ${p}`,
+  heroWhen:w=>`Қауіп <b>${w}</b>`, heroCalm:"Алдағы 3 күн — тыныш", heroProb:p=>` · дәлдік <b>${p}%</b>`,
+  lgP:"Жаңбыр", lgIdx:"Қауіп", lgBand:"Болжамдар айырмасы", lgThr:"Шек",
+  nowHint:(s,p)=>`100-ден ${s} · тәуліктегі жаңбыр ${p} мм`,
+  dangerNow:"қазір", inH:r=>`${r} сағаттан кейін`, notExpected:"күтілмейді",
+  whenHint:t=>`≈ ${t}`, noCross:"3 күн бойы тыныш",
+  probHint:(k,n)=>`${n} болжамның ${k}-і сәйкес келді`, na:"—", noEns:"салыстыру мүмкін болмады",
+  wR3:"3 сағаттағы нөсер", wR24:"Тәуліктегі жаңбыр", wFL:"Тауда жылы биіктік", wSM:"Жердің дымқылдығы", mm:"мм", m:"м",
+  fT:"Температура", fRH:"Ылғалдылық", fW:"Жел", kmh:"км/сағ", fDry:"Жаңбырсыз күндер", fSnow:"Қар жатыр — өрт екіталай",
+  fPeak:p=>`шыңы — ${p}`, firms:(n,d)=>n?`NASA спутнигі: 100 км ішінде ${n} ошақ, ең жақыны ${d} км`:"NASA спутнигі: жақын жерде ошақ жоқ", firmsErr:"NASA спутнигі: байланыс жоқ",
+  chNow:"қазір", chPast:"2 күн бұрын", chFc:"3 күндік болжам",
+  simBanner:"Мысал: 10 күн ыстық, содан кейін нөсер. Деректер шынайы емес — жүйе алдын ала осылай ескертеді.",
+  liveErr:e=>`Ауа райы сервисімен байланыс жоқ (${e}). Мысал көрсетілді.`,
+  locating:"Орныңызды анықтап жатырмыз…", geoErr:"Орныңызды анықтау мүмкін болмады. Геолокацияға рұқсат беріңіз немесе тізімнен таңдаңыз.",
+  youAre:a=>`Сіз осындасыз: <b>${a}</b>`, nearest:(z,d)=>`Ең жақын қауіпті өзен — ${z}, ${d} км`,
+  farMsg:"Сіз таудан алыссыз. Сел сізге қауіп төндірмейді.", nearMsg:"Сіз қауіпті өзеннің жанындасыз. Қай жерге көтерілуге болатынын алдын ала біліңіз.",
+  midMsg:"Сел мұнда өзен арнасы бойымен жетуі мүмкін. Ескертулерді қадағалаңыз.",
+  alertsOff:"Хабарландыруды қосу", alertsOn:"Хабарландыру қосулы ✓", alertsDenied:"Браузер хабарландыруға тыйым салды. Сайт баптауларынан рұқсат беріңіз.",
+  alertsHint:"Тіркелусіз. Бәрі тек сіздің телефоныңызда сақталады.",
+  notifyBtn:"Хабарландыруды тексеру", channels:"Шын өмірде хабарды бәрі алады: қосымша, ТЖМ SMS-і, сиреналар.",
+  footer:"Деректер: Open-Meteo (ECMWF, DWD, NOAA), NASA FIRMS спутниктері, OpenStreetMap. Оқу прототипі: бағалау ережелерін ТЖМ «Қазселденқорғау» мекемесімен бірге тексеру керек. Қауіп кезінде — 112.",
+  app:"Prophecy · қазір", aTitle:lv=>`Сел: ${lv}`,
+  aBody:(p,w,pr)=>`${p}. Қауіп ${w}. Дәлдік ${pr}. Шатқалдарға бармаңыз, өзеннен алыс биікке шығыңыз. Көмек: 112.`,
+  aOk:p=>`${p}: бәрі тыныш.`, sms:"ТЖМ: Сел болуы мүмкін. Өзенге жақындамаңыз. 112",
+  fTitle:lv=>`Өрт: ${lv}`, fBody:p=>`${p}. Ыстық, құрғақ, желді. От жақпаңыз. Түтін көрсеңіз — 112.`,
   locale:"kk-KZ",
-  locate:"📍 Мен қайдамын?", myPlace:"📍 Менің орным", locating:"Орныңызды анықтап жатырмыз…",
-  geoErr:"Орныңызды анықтау мүмкін болмады. Браузерде геолокацияға рұқсат беріңіз немесе тізімнен орын таңдаңыз.",
-  youAre:a=>`📍 Сіз осындасыз: <b>${a}</b>`, nearest:(z,d)=>`Ең жақын селге қауіпті өзен: <b>${z}</b> — ${d} км`,
-  farMsg:"🟢 Сіз таудан алыссыз — сел сізге қауіп төндірмейді. Өрт пен ауа райын бәрібір көрсетеміз.",
-  nearMsg:"🟠 Сіз селге қауіпті өзеннің дәл жанындасыз. Қай жерге көтерілуге болатынын алдын ала біліп алыңыз.",
-  midMsg:"Сіз сел өзен арнасы бойымен жетуі мүмкін аймақтасыз. Ескертулерді қадағалаңыз.",
-  alertsOff:"🔔 Хабарландыруды қосу", alertsOn:"✅ Хабарландыру қосулы (өшіру)",
-  alertsHint:"Тіркелусіз: бәрі тек сіздің телефоныңызда сақталады. Қосымша ашық тұрғанда әр 15 минут сайын тексереміз.",
-  alertsDenied:"Браузер хабарландыруға тыйым салды. Сайт баптауларынан рұқсат беріңіз.",
-  fTitle:lv=>`🔥 Өрт: ${lv}`, fBody:p=>`${p}. Ыстық, құрғақ және желді — өрт оңай шығады. От жақпаңыз. Түтін көрсеңіз — 112.`,
   advice:{
-   sel:[
-    ["Бәрі тыныш.","Тауға шықпас бұрын осында қараңыз."],
-    ["Болжам жаңартуларын қадағалаңыз.","Өзен арналары мен тар шатқалдарда шатыр тікпеңіз.","Биік жерге шығатын жолды алдын ала біліп алыңыз."],
-    ["Шатқалдарға (Кіші және Үлкен Алматы, Талғар, Қаскелең) бармаңыз.","Өзен арналары мен көпірлердің жанында болмаңыз.","Тау бөктеріндегі тұрғындар: құжаттарды, дәрі-дәрмекті, суды дайындаңыз.","Телефонды зарядта ұстаңыз, ТЖМ хабарламаларын қадағалаңыз."],
-    ["Өзеннен дереу беткейді бойлай жоғары кетіңіз — өзен бойымен емес.","Өзеннен немесе су басқан жолдан өтуге тырыспаңыз.","Қарт көршілерге және балаларға көмектесіңіз.","112-ге қоңырау шалыңыз."]],
-   fire:[
-    ["Өрттен қорықпауға болады."],
-    ["Отты тек арнайы жабдықталған жерде жағып, толық сөндіріңіз."],
-    ["От жақпаңыз, шөп пен қоқысты өртемеңіз.","Беткейлерде шыны мен темекі тұқылын қалдырмаңыз."],
-    ["Тауда және орманда от жағуға толық тыйым салынады.","Түтін көрсеңіз — 112-ге хабарлап, желге қарсы бағытта кетіңіз."]]},
+   sel:[["Бәрі тыныш.","Тауға шықпас бұрын осында қараңыз."],
+        ["Болжамды қадағалаңыз.","Өзен жағасына шатыр тікпеңіз.","Биікке тез шығатын жолды біліп алыңыз."],
+        ["Шатқалдарға бармаңыз.","Өзен жағасында және көпірде тұрмаңыз.","Құжат, дәрі, су дайындаңыз.","Телефонды зарядтаңыз."],
+        ["Өзеннен беткей бойымен жоғары кетіңіз — өзен бойымен емес.","Өзеннен және су басқан жолдан өтпеңіз.","Қарт көршілерге және балаларға көмектесіңіз.","112-ге қоңырау шалыңыз."]],
+   fire:[["Өрттен қорықпауға болады."],
+        ["От тек арнайы жерде, толық сөндіріңіз."],
+        ["От жақпаңыз, шөп өртемеңіз.","Шыны мен темекі тұқылын тастамаңыз."],
+        ["Тауда от жағуға тыйым салынады.","Түтін көрсеңіз — 112, желге қарсы кетіңіз."]]},
  },
 };
 
@@ -310,9 +342,8 @@ const T = {
 let state = {place: PLACES[0], mode: "live", lang: "ru", result: null, firms: null, me: null,
              alerts: localStorage.getItem("alerts") === "on"};
 const L = () => T[state.lang];
-const pname = p => p.id === "me" ? (p.addr || T[state.lang].myPlace.slice(3)) : p[state.lang].name;
+const pname = p => p.id === "me" ? (p.addr || T[state.lang].myPlace) : p[state.lang].name;
 
-// ================================================================ утилиты
 const $ = id => document.getElementById(id);
 const clamp01 = x => Math.max(0, Math.min(1, x));
 const sumBack = (arr, i, n) => { let s = 0; for (let k = Math.max(0, i - n + 1); k <= i; k++) s += arr[k] || 0; return s; };
@@ -456,37 +487,133 @@ function loadSim() {
   return analyse(h, ens, {kind:"sim", ensModel:"synth"});
 }
 
-// ================================================================ отрисовка
+
+// ================================================================ 3D-рельеф Иле-Алатау (canvas, без библиотек)
+const Terrain = (() => {
+  const cv = $("terrain"), ctx = cv.getContext("2d");
+  const COLS = 120, ROWS = 70, XS = 1.7, YS = 0.7, ZS = 2.4;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const noise = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf*xf*(3-2*xf), v = yf*yf*(3-2*yf);
+    const a = hash(xi, yi), b = hash(xi+1, yi), c = hash(xi, yi+1), d = hash(xi+1, yi+1);
+    return a + (b-a)*u + (c-a)*v + (a-b-c+d)*u*v;
+  };
+  const ridge = (x, y) => { let s = 0, amp = .5, f = 1; for (let o = 0; o < 5; o++) { s += amp * (1 - Math.abs(noise(x*f, y*f)*2 - 1)); amp *= .5; f *= 2.05; } return s; };
+  const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t*t*(3-2*t); };
+  const lonToX = lon => (lon - 77.02) / 0.48;      // запад → восток
+  const latToZ = lat => (43.36 - lat) / 0.36;      // город (север) спереди → хребет (юг) сзади
+  const riverX = (z, x0) => x0 + 0.028 * Math.sin(z * 8 + x0 * 13);
+  const rivers = ZONES.map(zn => ({x: lonToX(zn.lon)}));
+  function height(x, z) {
+    let h = sstep(0.3, 0.95, z) * (0.3 + 0.85 * ridge(x * 2.1 + 3.1, z * 2.4 + 1.7));
+    h += 0.012 * noise(x * 28, z * 28);
+    for (const r of rivers) { const d = (x - riverX(z, r.x)) / 0.055; h *= 1 - 0.6 * Math.exp(-d * d) * sstep(0.25, 0.6, z); }
+    return h;
+  }
+  const X0 = -1.2, XW = 2.4;
+  const grid = [];
+  for (let j = 0; j < ROWS; j++) { const z = j / (ROWS - 1), row = []; for (let i = 0; i < COLS; i++) row.push(height(X0 + XW * i / (COLS - 1), z)); grid.push(row); }
+  const city = []; { const r = rng(7); const cx = lonToX(76.93); for (let k = 0; k < 260; k++) { const x = cx + (r() - .5) * 1.1 * (0.5 + r()), z = r() * 0.3; if (height(x, z) < 0.05) city.push({x, z, p: r() * 6}); } }
+
+  let W = 0, Hh = 0, yaw = 0, pointer = 0, risk = 0, color = "#3fb68b", marker = null, label = "", running = false, visible = true;
+  const t0 = performance.now();
+  function resize() { const dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; Hh = cv.clientHeight; cv.width = W * dpr; cv.height = Hh * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function proj(X, Y, Z) {
+    const dz = Z - ZS / 2, c = Math.cos(yaw), s = Math.sin(yaw);
+    const x1 = X * c - dz * s, z1 = X * s + dz * c + ZS / 2;
+    const p = 0.36, y2 = Y - 1.55, z2 = z1 + 2.1;
+    const y3 = y2 * Math.cos(p) + z2 * Math.sin(p), z3 = -y2 * Math.sin(p) + z2 * Math.cos(p);
+    const f = Math.max(W * 0.62, Hh * 1.25);
+    return [W / 2 + x1 * f / z3, Hh * 0.44 - y3 * f / z3];
+  }
+  const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)},${a})`;
+
+  function draw(now) {
+    const t = (now - t0) / 1000;
+    yaw = (reduce ? 0 : Math.sin(t * 0.09) * 0.09) + pointer * 0.10;
+    ctx.fillStyle = "#0b0d10"; ctx.fillRect(0, 0, W, Hh);
+    const flow = 0.6 + risk / 100 * 3;
+    rivers.forEach(r => r.prev = null);
+    for (let j = ROWS - 1; j >= 0; j--) {
+      const z = j / (ROWS - 1), Z = z * ZS, depth = 1 - z, row = grid[j], pts = new Array(COLS);
+      for (let i = 0; i < COLS; i++) pts[i] = proj((X0 + XW * i / (COLS - 1)) * XS, row[i] * YS, Z);
+      // заливка под линией закрывает дальние ряды — получается объём
+      ctx.beginPath(); ctx.moveTo(pts[0][0], Hh + 20);
+      for (const q of pts) ctx.lineTo(q[0], q[1]);
+      ctx.lineTo(pts[COLS - 1][0], Hh + 20); ctx.closePath(); ctx.fillStyle = "#0b0d10"; ctx.fill();
+      ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+      ctx.strokeStyle = `rgba(232,230,225,${0.07 + 0.30 * depth * depth + 0.08 * z})`; ctx.lineWidth = 1; ctx.stroke();
+      // снег на вершинах
+      ctx.beginPath(); let on = false;
+      for (let i = 0; i < COLS; i++) { const hi = row[i] > 0.78; if (hi) { on ? ctx.lineTo(pts[i][0], pts[i][1]) : ctx.moveTo(pts[i][0], pts[i][1]); } on = hi; }
+      ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.stroke();
+      // реки: импульсы бегут вниз по ущелью, тем быстрее и ярче, чем выше опасность
+      if (z > 0.02) for (const r of rivers) {
+        const xr = riverX(z, r.x), q = proj(xr * XS, height(xr, z) * YS + 0.004, Z);
+        if (r.prev) {
+          const pulse = Math.pow(.5 + .5 * Math.sin(z * 46 + t * flow * 5), 3);
+          ctx.beginPath(); ctx.moveTo(r.prev[0], r.prev[1]); ctx.lineTo(q[0], q[1]);
+          ctx.strokeStyle = rgba(color, 0.25 + 0.75 * pulse * (0.25 + risk / 100)); ctx.lineWidth = 1.2 + 1.6 * pulse * risk / 100; ctx.stroke();
+        }
+        r.prev = q;
+      }
+    }
+    // огни города
+    for (const c of city) { const q = proj(c.x * XS, 0, c.z * ZS), a = 0.25 + 0.35 * (.5 + .5 * Math.sin(t * 1.3 + c.p)); ctx.fillStyle = `rgba(255,196,140,${a})`; ctx.fillRect(q[0], q[1], 1.4, 1.4); }
+    // маркер выбранного места
+    if (marker) {
+      const x = lonToX(marker.lon), z = latToZ(marker.lat);
+      if (x > -1.15 && x < 1.15 && z >= 0 && z <= 1) {
+        const q = proj(x * XS, height(x, z) * YS, z * ZS), ph = (t % 2) / 2;
+        ctx.strokeStyle = rgba(color, 1 - ph); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(q[0], q[1], 6 + 22 * ph, (6 + 22 * ph) * 0.38, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(232,230,225,.8)"; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0], q[1] - 54); ctx.stroke();
+        ctx.fillStyle = color; ctx.beginPath(); ctx.arc(q[0], q[1], 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "11px ui-monospace,Menlo,monospace"; ctx.fillStyle = "#e8e6e1"; ctx.fillText(label.toUpperCase(), q[0] + 8, q[1] - 46);
+      }
+    }
+  }
+  function loop(now) { draw(now); if (running && visible && !reduce) requestAnimationFrame(loop); else running = false; }
+  function start() { if (!running) { running = true; requestAnimationFrame(loop); } }
+  addEventListener("resize", () => { resize(); start(); });
+  cv.parentElement.addEventListener("pointermove", e => { pointer = e.clientX / innerWidth - .5; });
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) start(); }).observe(cv);
+  resize(); start();
+  return { set(o) { if (o.risk != null) risk = o.risk; if (o.color) color = o.color; marker = o.marker || null; label = o.label || ""; if (reduce) draw(performance.now()); else start(); } };
+})();
+
+// ================================================================ график
 function renderChart(res) {
-  const t = L(), svg = $("chart"), W = 820, H = 270, Lm = 40, R = 40, Tm = 14, B = 34;
+  const t = L(), svg = $("chart"), W = 820, H = 250, Lm = 34, R = 34, Tm = 12, B = 34;
   const from = Math.max(0, res.nowIdx - 48), to = res.end, n = to - from + 1;
   const x = i => Lm + (i - from) / Math.max(1, n - 1) * (W - Lm - R);
   const ys = s => Tm + (1 - s / 100) * (H - Tm - B);
   const pMax = Math.max(5, ...res.h.P.slice(from, to + 1));
   const yp = v => H - B - v / pMax * (H - Tm - B);
-  const bw = (W - Lm - R) / n * 0.8;
+  const bw = Math.max(1, (W - Lm - R) / n * 0.7);
+  const lc = level(res.maxSel).color;
   let g = "";
-  for (const s of [0, 25, 50, 75, 100]) g += `<line x1="${Lm}" x2="${W-R}" y1="${ys(s)}" y2="${ys(s)}" stroke="#f1f5f9"/><text x="${W-R+6}" y="${ys(s)+4}">${s}</text>`;
-  g += `<text x="${Lm-6}" y="${Tm+4}" text-anchor="end">${pMax.toFixed(0)}</text><text x="${Lm-6}" y="${H-B+4}" text-anchor="end">0</text>`;
-  for (let i = from; i <= to; i++) { const v = res.h.P[i]; if (v > 0) g += `<rect x="${x(i)-bw/2}" y="${yp(v)}" width="${bw}" height="${H-B-yp(v)}" fill="#93c5fd"/>`; }
+  for (const s of [0, 50, 100]) g += `<line x1="${Lm}" x2="${W-R}" y1="${ys(s)}" y2="${ys(s)}" stroke="#1f252d"/><text x="${W-R+6}" y="${ys(s)+3}">${s}</text>`;
+  g += `<text x="${Lm-6}" y="${Tm+3}" text-anchor="end">${pMax.toFixed(0)}</text><text x="${Lm-6}" y="${H-B+3}" text-anchor="end">0</text>`;
+  g += `<rect x="${x(res.nowIdx)}" y="${Tm}" width="${W-R-x(res.nowIdx)}" height="${H-Tm-B}" fill="#11151a"/>`;
+  for (let i = from; i <= to; i++) { const v = res.h.P[i]; if (v > 0) g += `<rect x="${x(i)-bw/2}" y="${yp(v)}" width="${bw}" height="${H-B-yp(v)}" fill="#4c8dff" opacity=".75"/>`; }
   if (res.band) {
     let top = "", bot = "";
     for (let i = res.nowIdx; i <= to; i++) { const [a, b] = res.band[i]; if (isFinite(a)) { top += `${x(i)},${ys(b)} `; bot = `${x(i)},${ys(a)} ` + bot; } }
-    if (top) g += `<polygon points="${top}${bot}" fill="rgba(234,88,12,.18)"/>`;
+    if (top) g += `<polygon points="${top}${bot}" fill="${lc}" opacity=".22"/>`;
   }
-  g += `<line x1="${Lm}" x2="${W-R}" y1="${ys(HIGH)}" y2="${ys(HIGH)}" stroke="#ea580c" stroke-dasharray="5 4"/>`;
-  let path = ""; for (let i = from; i <= to; i++) path += `${i === from ? "M" : "L"}${x(i)},${ys(res.sel[i])}`;
-  g += `<path d="${path}" fill="none" stroke="#1d2330" stroke-width="2.2"/>`;
-  g += `<line x1="${x(res.nowIdx)}" x2="${x(res.nowIdx)}" y1="${Tm}" y2="${H-B}" stroke="#3b5bdb" stroke-width="1.5"/><text x="${x(res.nowIdx)+4}" y="${Tm+10}" style="fill:#3b5bdb">${t.chNow}</text>`;
-  if (res.firstHigh >= 0) g += `<circle cx="${x(res.firstHigh)}" cy="${ys(res.sel[res.firstHigh])}" r="5" fill="#ea580c"/>`;
-  for (let i = from; i <= to; i++) {
-    const d = new Date(res.h.t[i]);
-    if (d.getHours() % 12 === 0) g += `<line x1="${x(i)}" x2="${x(i)}" y1="${H-B}" y2="${H-B+4}" stroke="#cbd5e1"/><text x="${x(i)}" y="${H-B+16}" text-anchor="middle">${fmtDay(d)} ${String(d.getHours()).padStart(2,"0")}:00</text>`;
-  }
-  g += `<text x="${(Lm + x(res.nowIdx))/2}" y="${H-4}" text-anchor="middle">${t.chPast}</text><text x="${(x(res.nowIdx) + W - R)/2}" y="${H-4}" text-anchor="middle">${t.chFc}</text>`;
+  g += `<line x1="${Lm}" x2="${W-R}" y1="${ys(HIGH)}" y2="${ys(HIGH)}" stroke="#f0883e" stroke-dasharray="2 4"/>`;
+  let path = ""; for (let i = from; i <= to; i++) path += `${i === from ? "M" : "L"}${x(i).toFixed(1)},${ys(res.sel[i]).toFixed(1)}`;
+  g += `<path d="${path}" fill="none" stroke="#e8e6e1" stroke-width="1.8"/>`;
+  g += `<line x1="${x(res.nowIdx)}" x2="${x(res.nowIdx)}" y1="${Tm}" y2="${H-B}" stroke="#e8e6e1" stroke-width="1"/><text x="${x(res.nowIdx)+5}" y="${Tm+10}" style="fill:#e8e6e1">${t.chNow.toUpperCase()}</text>`;
+  if (res.firstHigh >= 0) g += `<circle cx="${x(res.firstHigh)}" cy="${ys(res.sel[res.firstHigh])}" r="4" fill="${lc}"/>`;
+  for (let i = from; i <= to; i++) { const d = new Date(res.h.t[i]); if (d.getHours() === 0) g += `<line x1="${x(i)}" x2="${x(i)}" y1="${H-B}" y2="${H-B+4}" stroke="#2a313b"/><text x="${x(i)}" y="${H-B+15}" text-anchor="middle">${fmtDay(d)}</text>`; }
+  g += `<text x="${(Lm + x(res.nowIdx))/2}" y="${H-3}" text-anchor="middle">${t.chPast}</text><text x="${(x(res.nowIdx) + W - R)/2}" y="${H-3}" text-anchor="middle">${t.chFc}</text>`;
   svg.innerHTML = g;
 }
 
+// ================================================================ отрисовка
 function whenText(res) {
   const t = L();
   if (res.sel[res.nowIdx] >= HIGH) return t.dangerNow;
@@ -495,99 +622,100 @@ function whenText(res) {
   if (res.crossHours.length >= 3) { const a = pct(res.crossHours, .1), b = pct(res.crossHours, .9); range = a === b ? `${a}` : `${a}–${b}`; }
   return t.inH(range);
 }
-
 function applyStatic() {
   const t = L();
   document.documentElement.lang = state.lang === "kz" ? "kk" : "ru";
-  document.title = `${t.brand} — ${t.tagline}`;
   document.querySelectorAll("[data-i]").forEach(el => el.innerHTML = t[el.dataset.i]);
   const sel = $("place"), v = state.place.id;
-  sel.innerHTML = (state.me ? [state.me] : []).concat(PLACES).map(p => `<option value="${p.id}">${p.id === "me" ? t.myPlace : pname(p)}</option>`).join(""); sel.value = v;
+  sel.innerHTML = (state.me ? [state.me] : []).concat(PLACES).map(p => `<option value="${p.id}">${p.id === "me" ? "📍 " + t.myPlace : pname(p)}</option>`).join("");
+  sel.value = v;
   renderAlertsBtn();
 }
+const cells = arr => arr.filter(Boolean).map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
+const list = arr => arr.map(s => `<li>${s}</li>`).join("");
+let lastSig = "";
 
 function render() {
   applyStatic();
   const res = state.result; if (!res) return;
   const t = L(), lg = state.lang, p = state.place;
-  $("placeNote").textContent = p.id === "me" ? `${pname(p)} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}` : `${pname(p)} · ${p[lg].note} · ${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}`;
+  const peak = level(res.maxSel), cur = level(res.sel[res.nowIdx]);
+
+  // баннер
+  const b = $("banner");
+  b.className = "banner" + (res.source.kind === "sim" ? " show" : res.source.error ? " show err" : "");
+  b.textContent = res.source.kind === "sim" ? t.simBanner : res.source.error ? t.liveErr(res.source.error) : "";
+
+  // hero
+  $("heroEyebrow").textContent = t.eyebrow(pname(p));
+  const hl = $("heroLevel"); hl.textContent = peak[lg]; hl.style.color = peak.color;
+  const w = whenText(res);
+  $("heroSub").innerHTML = (w ? t.heroWhen(w) : t.heroCalm) + (res.prob != null && w ? t.heroProb(res.prob) : "");
+  [...$("scale").children].forEach((d, i) => d.classList.toggle("on", i <= lvlIdx(res.maxSel)));
+  $("coords").innerHTML = `${p.lat.toFixed(3)}° N &nbsp;${p.lon.toFixed(3)}° E<br>${res.source.kind === "sim" ? t.sim.toUpperCase() : (res.source.ensModel || "").toUpperCase().replace("_", " ")}${res.members ? " × " + res.members : ""}`;
+  Terrain.set({risk: res.maxSel, color: peak.color, marker: {lat: p.lat, lon: p.lon}, label: pname(p).split(",")[0]});
+
+  // моё место
   const lc = $("locCard");
   if (p.id === "me") {
-    lc.style.display = "block";
-    lc.className = "card loc" + (p.far ? " far" : p.zoneKm < NEAR_KM ? " near" : "");
-    lc.innerHTML = `<div>${t.youAre(pname(p))}</div><div class="sub" style="margin-top:4px">${t.nearest(p.zone[lg], p.zoneKm)}</div>` +
-      `<div style="margin-top:8px">${p.far ? t.farMsg : p.zoneKm < NEAR_KM ? t.nearMsg : t.midMsg}</div>`;
-  } else lc.style.display = "none";
+    lc.className = "loc show";
+    lc.style.borderLeftColor = p.far ? "var(--low)" : p.zoneKm < NEAR_KM ? "var(--high)" : "var(--ink)";
+    lc.innerHTML = `<div class="addr">${t.youAre(pname(p))}</div><div class="dist">${t.nearest(p.zone[lg], p.zoneKm)}</div><div class="msg">${p.far ? t.farMsg : p.zoneKm < NEAR_KM ? t.nearMsg : t.midMsg}</div>`;
+  } else lc.className = "loc";
 
-  const b = $("banner");
-  if (res.source.kind === "sim") { b.className = "banner sim"; b.innerHTML = t.simBanner; }
-  else if (res.source.error) { b.className = "banner err"; b.textContent = t.liveErr(res.source.error); }
-  else b.className = "banner";
-
-  const cur = res.sel[res.nowIdx], curLv = level(cur), peakLv = level(res.maxSel);
-  const sb = $("selBadge"); sb.textContent = peakLv[lg]; sb.style.background = peakLv.color;
-  $("kNow").innerHTML = `<span style="color:${curLv.color}">${curLv[lg]}</span>`;
-  $("kNowHint").textContent = t.nowHint(cur, sumBack(res.h.P, res.nowIdx, 24).toFixed(1));
-  $("kWhen").textContent = whenText(res) || t.notExpected;
-  $("kWhenHint").textContent = res.firstHigh >= 0
-    ? t.whenHint(fmtTime(res.h.t[res.firstHigh]), res.crossHours.length >= 3)
-    : t.noCross(res.maxSel, fmtTime(res.h.t[res.maxSelIdx]));
-
-  const model = res.source.ensModel === "synth" ? t.synth : res.source.ensModel;
-  if (res.prob != null) {
-    $("kProb").textContent = `${res.prob}%`;
-    $("kProbHint").textContent = t.probHint(t.conf(res.prob), Math.round(res.prob * res.members / 100), res.members, model);
-  } else { $("kProb").textContent = t.na; $("kProbHint").textContent = t.noEns; }
-
-  const f = res.factors;
-  $("selChips").innerHTML = [
-    `${t.cR3}: <b>${f.r3.toFixed(1)} ${t.mm}</b>`, `${t.cR24}: <b>${f.r24.toFixed(1)} ${t.mm}</b>`,
-    f.fl != null ? `${t.cFL}: <b>${Math.round(f.fl)} ${t.m}</b>` : null,
-    f.sm != null ? `${t.cSM}: <b>${(f.sm * 100).toFixed(0)}%</b>` : null,
-  ].filter(Boolean).map(s => `<span class="chip">${s}</span>`).join("");
+  // плитки
+  $("kNow").innerHTML = `<span style="color:${cur.color}">${cur[lg]}</span>`;
+  $("kNowHint").textContent = t.nowHint(res.sel[res.nowIdx], sumBack(res.h.P, res.nowIdx, 24).toFixed(1));
+  $("kWhen").textContent = w || t.notExpected;
+  $("kWhenHint").textContent = res.firstHigh >= 0 ? t.whenHint(fmtTime(res.h.t[res.firstHigh])) : t.noCross;
+  $("kProb").textContent = res.prob != null ? `${res.prob}%` : t.na;
+  $("kProbHint").textContent = res.prob != null ? t.probHint(Math.round(res.prob * res.members / 100), res.members) : t.noEns;
 
   renderChart(res);
+  const f = res.factors;
+  $("selWhy").innerHTML = cells([
+    [t.wR3, `${f.r3.toFixed(1)} ${t.mm}`], [t.wR24, `${f.r24.toFixed(1)} ${t.mm}`],
+    f.fl != null && [t.wFL, `${Math.round(f.fl)} ${t.m}`], f.sm != null && [t.wSM, `${(f.sm * 100).toFixed(0)}%`],
+  ]);
+  $("selTodo").innerHTML = list(t.advice.sel[lvlIdx(res.maxSel)]);
 
-  const todo = $("selTodo"); todo.style.background = peakLv.bg;
-  todo.innerHTML = `<h3>${t.todo(peakLv[lg])}</h3><ul>${t.advice.sel[lvlIdx(res.maxSel)].map(s => `<li>${s}</li>`).join("")}</ul>`;
+  // пожар
+  const fr = res.maxFire, fl = level(fr.score), hh = res.h, i = res.maxFireIdx, fm = state.firms;
+  const fe = $("fireLevel"); fe.textContent = fl[lg]; fe.style.color = fl.color;
+  $("fireSub").textContent = t.fPeak(fmtTime(hh.t[i]));
+  $("fireWhy").innerHTML = cells([
+    [t.fT, `${hh.T[i] ?? "—"}°C`], [t.fRH, `${hh.RH[i] ?? "—"}%`], [t.fW, `${hh.W[i] ?? "—"} ${t.kmh}`], [t.fDry, `${res.fire[res.nowIdx].dryDays}`],
+  ]) + ((hh.SD[i] || 0) > 0.05 ? `<div style="grid-column:1/-1"><span>❄</span><b style="font-size:14px">${t.fSnow}</b></div>` : "")
+     + (fm ? `<div style="grid-column:1/-1"><span>NASA FIRMS</span><b style="font-size:14px">${fm.error ? t.firmsErr : t.firms(fm.count, fm.nearest)}</b></div>` : "");
+  $("fireTodo").innerHTML = list(t.advice.fire[lvlIdx(fr.score)]);
 
-  const fr = res.maxFire, fLv = level(fr.score), fNow = res.fire[res.nowIdx], hh = res.h, i = res.maxFireIdx;
-  const fb = $("fireBadge"); fb.textContent = fLv[lg]; fb.style.background = fLv.color;
-  const fm = state.firms;
-  $("fireChips").innerHTML = [
-    `${t.fT}: <b>${hh.T[i] ?? "—"}°C</b>`, `${t.fRH}: <b>${hh.RH[i] ?? "—"}%</b>`,
-    `${t.fW}: <b>${hh.W[i] ?? "—"} ${t.kmh}</b>`, `${t.fDry}: <b>${fNow.dryDays}</b>`,
-    (hh.SD[i] || 0) > 0.05 ? t.fSnow : null, `${t.fPeak}: <b>${fmtTime(hh.t[i])}</b>`,
-    fm ? (fm.error ? t.firmsErr : t.firms(fm.count, fm.nearest)) : null,
-  ].filter(Boolean).map(s => `<span class="chip">${s}</span>`).join("");
-  const ft = $("fireTodo"); ft.style.background = fLv.bg;
-  ft.innerHTML = `<h3>${t.todoFire}</h3><ul>${t.advice.fire[lvlIdx(fr.score)].map(s => `<li>${s}</li>`).join("")}</ul>`;
-
-  renderPhone();
+  // телефон: анимация только если сообщение поменялось
+  const a = alertContent(), sig = a.title + a.body;
+  renderPhone(sig !== lastSig); lastSig = sig;
 }
 
 function alertContent() {
   const res = state.result, t = L(), p = pname(state.place), lv = level(res.maxSel);
-  if (res.maxSel < HIGH) return {title: `✅ ${t.brand}`, body: t.aOk(p), danger: false};
-  return {title: t.aTitle(lv[state.lang]), body: t.aBody(p, whenText(res), res.prob != null ? `${res.prob}%` : t.na), danger: true, sms: t.sms};
+  if (res.maxSel < HIGH) return {title: "Prophecy", body: t.aOk(p), danger: false};
+  return {title: t.aTitle(lv[state.lang]), body: t.aBody(p, whenText(res), res.prob != null ? `${res.prob}%` : t.na), danger: true, sms: t.sms, color: lv.color};
 }
-
-function renderPhone() {
+function renderPhone(animate = true) {
   const now = new Date(), t = L();
-  $("pClock").textContent = now.toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
+  $("pClock").textContent = hhmm(now);
   $("pDate").textContent = fmtLongDate(now);
   $("nApp").textContent = t.app;
   const a = alertContent(), n = $("notif"), s = $("sms");
+  $("nTitle").textContent = a.title; $("nBody").textContent = a.body; s.textContent = a.sms || "";
+  n.querySelector(".app i").style.background = a.danger ? a.color : "var(--low)";
+  if (!animate) { n.classList.add("show"); s.classList.toggle("show", !!a.danger); return; }
   n.classList.remove("show"); s.classList.remove("show");
-  $("nTitle").textContent = a.title; $("nBody").textContent = a.body;
-  n.querySelector(".app i").style.background = a.danger ? "#dc2626" : "#16a34a";
-  s.textContent = a.sms || "";
   setTimeout(() => {
     n.classList.add("show");
-    if (a.danger) { s.classList.add("show"); $("phone").classList.remove("shake"); void $("phone").offsetWidth; $("phone").classList.add("shake"); }
-  }, 250);
+    if (a.danger) { s.classList.add("show"); const ph = $("phone"); ph.classList.remove("shake"); void ph.offsetWidth; ph.classList.add("shake"); }
+  }, 300);
 }
 
+// ================================================================ уведомления (без регистрации)
 async function showNotify(title, body, tag) {
   if (!("Notification" in window) || Notification.permission !== "granted") return false;
   const reg = "serviceWorker" in navigator && await navigator.serviceWorker.getRegistration();
@@ -600,13 +728,7 @@ async function browserNotify() {
   if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
   if (!(await showNotify(a.title, a.body, "test"))) alert(a.title + "\n\n" + a.body);
 }
-
-// ================================================================ оповещения (без регистрации)
-function renderAlertsBtn() {
-  const t = L();
-  $("btnAlerts").textContent = state.alerts ? t.alertsOn : t.alertsOff;
-  $("alertsBox").classList.toggle("on", state.alerts);
-}
+function renderAlertsBtn() { const b = $("btnAlerts"); b.textContent = state.alerts ? L().alertsOn : L().alertsOff; b.classList.toggle("on", state.alerts); }
 async function toggleAlerts() {
   if (!state.alerts) {
     if (!("Notification" in window)) { alert(L().alertsDenied); return; }
@@ -615,22 +737,21 @@ async function toggleAlerts() {
     state.alerts = true; localStorage.removeItem("lastSel"); localStorage.removeItem("lastFire");
   } else state.alerts = false;
   localStorage.setItem("alerts", state.alerts ? "on" : "off");
-  renderAlertsBtn();
-  checkAlerts();
+  renderAlertsBtn(); checkAlerts();
 }
-// Шлём уведомление, только когда опасность впервые выросла до «ОПАСНО» (без повторов)
+// Уведомление только когда опасность впервые выросла до «Опасно» (без повторов)
 function checkAlerts() {
   const res = state.result; if (!state.alerts || !res) return;
-  const t = L(), lg = state.lang, p = pname(state.place);
+  const t = L(), p = pname(state.place);
   const selKey = res.maxSel >= HIGH ? `${state.place.id}:${lvlIdx(res.maxSel)}` : "";
   if (selKey && localStorage.getItem("lastSel") !== selKey) { const a = alertContent(); showNotify(a.title, a.body, "sel"); }
   localStorage.setItem("lastSel", selKey);
   const fs = res.maxFire.score, fireKey = fs >= HIGH ? `${state.place.id}:${lvlIdx(fs)}` : "";
-  if (fireKey && localStorage.getItem("lastFire") !== fireKey) showNotify(t.fTitle(level(fs)[lg]), t.fBody(p), "fire");
+  if (fireKey && localStorage.getItem("lastFire") !== fireKey) showNotify(t.fTitle(level(fs)[state.lang]), t.fBody(p), "fire");
   localStorage.setItem("lastFire", fireKey);
 }
 
-// ================================================================ где я (геолокация)
+// ================================================================ где я
 function makeMe(lat, lon, addr) {
   let zone = ZONES[0], km = Infinity;
   for (const z of ZONES) { const d = kmBetween(lat, lon, z.lat, z.lon); if (d < km) { km = d; zone = z; } }
@@ -643,22 +764,19 @@ async function reverseName(lat, lon) {
     return [a.road, a.suburb || a.city_district || a.neighbourhood, a.city || a.town || a.village || a.county].filter(Boolean).join(", ") || null;
   } catch (_) { return null; }
 }
-function useMe(me) {
-  state.me = me; state.place = me;
-  localStorage.setItem("me", JSON.stringify({lat: me.lat, lon: me.lon, addr: me.addr}));
-  $("place").value = "me"; load();
-}
 function locate() {
   const t = L(), b = $("banner");
-  if (!navigator.geolocation) { b.className = "banner err"; b.textContent = t.geoErr; return; }
-  b.className = "banner sim"; b.textContent = t.locating;
+  if (!navigator.geolocation) { b.className = "banner show err"; b.textContent = t.geoErr; return; }
+  b.className = "banner show"; b.textContent = t.locating;
   navigator.geolocation.getCurrentPosition(async pos => {
     const lat = +pos.coords.latitude.toFixed(4), lon = +pos.coords.longitude.toFixed(4);
     const me = makeMe(lat, lon, null);
-    useMe(me);
+    state.me = me; state.place = me; localStorage.setItem("me", JSON.stringify({lat, lon}));
+    load();
     me.addr = await reverseName(lat, lon);
-    if (state.place === me) { localStorage.setItem("me", JSON.stringify({lat, lon, addr: me.addr})); render(); }
-  }, () => { b.className = "banner err"; b.textContent = t.geoErr; }, {timeout: 15000, maximumAge: 600000});
+    localStorage.setItem("me", JSON.stringify({lat, lon, addr: me.addr}));
+    if (state.place === me) render();
+  }, () => { b.className = "banner show err"; b.textContent = t.geoErr; }, {timeout: 15000, maximumAge: 600000});
 }
 
 // ================================================================ загрузка
@@ -669,33 +787,30 @@ async function load() {
     else {
       const firmsP = loadFirms(state.place);
       try { state.result = await loadLive(state.place); }
-      catch (e) { state.result = loadSim(); state.result.source = {kind:"fallback", ensModel:"synth", error: e.message}; }
+      catch (e) { state.result = loadSim(); state.result.source = {kind: "fallback", ensModel: "synth", error: e.message}; }
       state.firms = await firmsP;
     }
   } finally { document.body.classList.remove("loading"); }
-  render();
-  checkAlerts();
+  render(); checkAlerts();
 }
 
 // ================================================================ интерфейс
 $("place").onchange = e => { state.place = e.target.value === "me" ? state.me : PLACES.find(p => p.id === e.target.value); load(); };
 $("btnLocate").onclick = locate;
 $("btnAlerts").onclick = toggleAlerts;
+$("btnNotify").onclick = browserNotify;
 document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b));
-  state.mode = b.dataset.mode; load();
+  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b)); state.mode = b.dataset.mode; load();
 });
 document.querySelectorAll("#lang button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#lang button").forEach(x => x.classList.toggle("on", x === b));
-  state.lang = b.dataset.lang; render();
+  document.querySelectorAll("#lang button").forEach(x => x.classList.toggle("on", x === b)); state.lang = b.dataset.lang; lastSig = ""; render();
 });
-$("btnNotify").onclick = browserNotify;
-setInterval(() => { if (state.result) $("pClock").textContent = new Date().toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}); }, 30000);
-// Регулярная проверка, пока приложение открыто
+setInterval(() => { $("pClock").textContent = hhmm(new Date()); }, 30000);
 setInterval(() => { if (state.alerts && state.mode === "live") load(); }, 15 * 60 * 1000);
-// Работа без интернета и установка на телефон (только при открытии по http/https)
+// плавное появление блоков при прокрутке
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold: .12});
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
-// Последнее место человека хранится только в его браузере
 try { const m = JSON.parse(localStorage.getItem("me")); if (m) { state.me = makeMe(m.lat, m.lon, m.addr); state.place = state.me; } } catch (_) {}
 applyStatic();
 load();
