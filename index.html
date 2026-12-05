@@ -253,9 +253,11 @@
   .pp .k{color:var(--dim)}
   .pp .src{font-family:var(--mono);font-size:12px;color:var(--faint);margin-top:4px}
   .pp button{margin-top:10px;width:100%;background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:400}
-  .ev{width:14px;height:14px;position:relative}
-  .ev::before,.ev::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--c)}
-  .ev::after{inset:0;background:none;border:1.5px solid var(--c);animation:evp 2.4s ease-out infinite}
+  .ev{width:26px;height:26px;position:relative;display:grid;place-items:center;font-size:14px;line-height:1}
+  .ev::before,.ev::after{content:"";position:absolute;inset:0;border-radius:50%}
+  .ev::before{background:#f4f2ee;border:2.5px solid var(--c);box-shadow:0 1px 6px rgba(0,0,0,.6);z-index:-1}
+  .ev::after{border:2px solid var(--c);animation:evp 2.4s ease-out infinite}
+  .map-status a{color:inherit;text-decoration:underline dotted;cursor:pointer}
   @keyframes evp{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.4);opacity:0}}
   .reveal{opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s}
   .reveal.in{opacity:1;transform:none}
@@ -459,7 +461,7 @@ const T = {
   install:"⬇ Install the app", iosHint:"On iPhone: tap Share <b>⬆</b> at the bottom of Safari, then “Add to Home Screen”. The app will appear next to your other apps.",
   hMap:"What's happening around the world", lyFires:"Fires from satellites", lyEvents:"Natural disasters", lyRain:"Rain now",
   mapHint:"Tap anywhere on the map and we'll work out the mudflow and wildfire risk right there.",
-  statFires:n=>`fires: ${n.toLocaleString("en-US")}`, statEvents:n=>`events: ${n}`, statOff:"no connection",
+  statFires:n=>`fires: ${n.toLocaleString("en-US")}`, statEvents:n=>`events worldwide: ${n} — show all`, statOff:"no connection",
   calc:"Calculating…", calcErr:"Couldn't get a forecast for this spot.", more:"Full forecast here", ptName:"Point on the map",
   pSel:"Mudflow", pFire:"Wildfire", pWhen:w=>w?` · ${w}`:"", fireDot:(d,frp)=>`Fire · NASA satellite · ${d} · power ${frp} MW`,
   cats:{wildfires:"Wildfire",severeStorms:"Severe storm",volcanoes:"Volcano",floods:"Flood",landslides:"Landslide / mudflow",dustHaze:"Dust storm",drought:"Drought",tempExtremes:"Extreme heat/cold",snow:"Heavy snow"},
@@ -513,7 +515,7 @@ const T = {
   install:"⬇ Скачать приложение", iosHint:"На iPhone: нажмите «Поделиться» <b>⬆</b> внизу Safari, затем «На экран «Домой»». Приложение появится рядом с остальными.",
   hMap:"Что происходит в мире", lyFires:"Пожары со спутника", lyEvents:"Стихийные бедствия", lyRain:"Дождь сейчас",
   mapHint:"Нажмите на любую точку мира — посчитаем риск селя и пожара именно там.",
-  statFires:n=>`пожаров: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`событий: ${n}`, statOff:"нет связи",
+  statFires:n=>`пожаров: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`событий в мире: ${n} — показать все`, statOff:"нет связи",
   calc:"Считаем…", calcErr:"Не удалось получить прогноз для этой точки.", more:"Подробный прогноз здесь", ptName:"Точка на карте",
   pSel:"Сель", pFire:"Пожар", pWhen:w=>w?` · ${w}`:"", fireDot:(d,frp)=>`Пожар · спутник NASA · ${d} · мощность ${frp} МВт`,
   cats:{wildfires:"Лесной пожар",severeStorms:"Сильная буря",volcanoes:"Вулкан",floods:"Наводнение",landslides:"Оползень / сель",dustHaze:"Пыльная буря",drought:"Засуха",tempExtremes:"Аномальная жара/холод",snow:"Сильный снегопад"},
@@ -567,7 +569,7 @@ const T = {
   install:"⬇ Қосымшаны жүктеу", iosHint:"iPhone-да: Safari төменіндегі «Бөлісу» <b>⬆</b> батырмасын басып, «На экран «Домой»» (Add to Home Screen) таңдаңыз. Қосымша басқаларының қасында пайда болады.",
   hMap:"Әлемде не болып жатыр", lyFires:"Спутниктен өрттер", lyEvents:"Табиғи апаттар", lyRain:"Қазір жаңбыр",
   mapHint:"Әлемнің кез келген нүктесін басыңыз — дәл сол жердегі сел мен өрт қаупін есептейміз.",
-  statFires:n=>`өрт: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`оқиға: ${n}`, statOff:"байланыс жоқ",
+  statFires:n=>`өрт: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`әлемде ${n} оқиға — бәрін көрсету`, statOff:"байланыс жоқ",
   calc:"Есептеп жатырмыз…", calcErr:"Бұл нүкте үшін болжам алу мүмкін болмады.", more:"Осы жердің толық болжамы", ptName:"Картадағы нүкте",
   pSel:"Сел", pFire:"Өрт", pWhen:w=>w?` · ${w}`:"", fireDot:(d,frp)=>`Өрт · NASA спутнигі · ${d} · қуаты ${frp} МВт`,
   cats:{wildfires:"Орман өрті",severeStorms:"Қатты дауыл",volcanoes:"Жанартау",floods:"Су тасқыны",landslides:"Көшкін / сел",dustHaze:"Шаңды дауыл",drought:"Құрғақшылық",tempExtremes:"Аномалды ыстық/суық",snow:"Қатты қар"},
@@ -874,14 +876,16 @@ const WorldMap = (() => {
   const fires = L.layerGroup().addTo(map), events = L.layerGroup().addTo(map);
   let rain = null, nFires = null, nEvents = null, eventData = null;
   const here = L.circleMarker([0, 0], {radius: 7, color: "#e8e6e1", weight: 2, fillOpacity: 0}).addTo(map);
+  const CAT_ICON = {wildfires:"🔥", severeStorms:"🌀", volcanoes:"🌋", floods:"🌊", landslides:"⛰️", dustHaze:"🌫️", drought:"☀️", tempExtremes:"🌡️", snow:"❄️"};
   const CAT_COLOR = {wildfires:"#f0883e", severeStorms:"#58a6ff", volcanoes:"#f85149", floods:"#4c8dff", landslides:"#d29922",
                      dustHaze:"#c9a76b", drought:"#bb8009", tempExtremes:"#ff7b72", snow:"#c9d1d9"};
 
   function status() {
     const t = L_(), parts = [];
     if ($("lyFires").checked) parts.push(nFires == null ? "…" : nFires < 0 ? `FIRMS: ${t.statOff}` : t.statFires(nFires));
-    if ($("lyEvents").checked) parts.push(nEvents == null ? "…" : nEvents < 0 ? `EONET: ${t.statOff}` : t.statEvents(nEvents));
-    $("mapStatus").textContent = parts.join(" · ");
+    if ($("lyEvents").checked) parts.push(nEvents == null ? "…" : nEvents < 0 ? `EONET: ${t.statOff}` : nEvents ? "__ev" : t.statEvents(0));
+    $("mapStatus").innerHTML = parts.map(x => x === "__ev" ? `<a id="evFit">${t.statEvents(nEvents)}</a>` : x).join(" · ");
+    const a = $("evFit"); if (a) a.onclick = () => { const b = L.latLngBounds([]); events.eachLayer(l => b.extend(l.getLatLng ? l.getLatLng() : l.getBounds())); if (b.isValid()) map.fitBounds(b, {padding: [30, 30]}); };
   }
   // --- пожары NASA FIRMS в видимой области
   let fireTimer = null, fireReq = 0;
@@ -934,7 +938,7 @@ const WorldMap = (() => {
         (pr.sources && pr.sources[0] ? `<div class="src">${t.source}: <a href="${pr.sources[0].url}" target="_blank" rel="noopener">${pr.sources[0].id}</a> · NASA EONET</div>` : "") + `</div>`;
       const g = f.geometry;
       if (g.type === "Point") {
-        L.marker([g.coordinates[1], g.coordinates[0]], {icon: L.divIcon({className: "", html: `<div class="ev" style="--c:${col}"></div>`, iconSize: [14, 14]})}).bindPopup(html).addTo(events);
+        L.marker([g.coordinates[1], g.coordinates[0]], {icon: L.divIcon({className: "", html: `<div class="ev" style="--c:${col}">${CAT_ICON[cat] || ""}</div>`, iconSize: [26, 26]}), zIndexOffset: 1000}).bindPopup(html).addTo(events);
       } else if (g.type === "Polygon") {
         L.polygon(g.coordinates[0].map(([x, y]) => [y, x]), {color: col, weight: 1.5, fillOpacity: .15}).bindPopup(html).addTo(events);
       }
