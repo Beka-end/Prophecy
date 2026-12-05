@@ -1,5 +1,5 @@
 // Сервис-воркер: приложение открывается без интернета и показывает последний сохранённый прогноз.
-const CACHE = "prophecy-v10";
+const CACHE = "prophecy-v11";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./vendor/leaflet/leaflet.js", "./vendor/leaflet/leaflet.css", "./logo.png", "./vendor/handjet/handjet-latin-400-normal.woff2", "./vendor/handjet/handjet-cyrillic-400-normal.woff2", "./vendor/handjet/handjet-cyrillic-ext-400-normal.woff2", "./vendor/handjet/handjet-cyrillic-700-normal.woff2"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });

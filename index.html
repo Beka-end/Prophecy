@@ -387,6 +387,13 @@ const LEVELS = [
 ];
 const level = s => LEVELS.find(l => s >= l.min);
 const lvlIdx = s => LEVELS.length - 1 - LEVELS.findIndex(l => s >= l.min);
+// Пожар = максимум из погоды и того, что реально горит рядом по спутнику NASA
+function fireEff(res, fm) {
+  const w = res.maxFire.score;
+  let sat = 0;
+  if (fm && !fm.error && fm.count) { const d = fm.nearest; sat = d <= 5 ? 80 : d <= 20 ? 60 : 30; }
+  return {score: Math.max(w, sat), sat: sat > w, count: fm && fm.count, nearest: fm && fm.nearest};
+}
 
 // ================================================================ ТЕКСТЫ
 const T = {
@@ -395,7 +402,7 @@ const T = {
   hSel:"Mudflow", hWhy:"Why", hTodo:"What to do", hFire:"Wildfire",
   kNow:"Now", kWhen:"Dangerous when", kProb:"Confidence",
   eyebrow:p=>`Mudflow · ${p}`,
-  heroWhen:w=>`Dangerous <b>${w}</b>`, heroCalm:"Next 3 days: calm", heroProb:p=>` · confidence <b>${p}%</b>`,
+  heroWhen:w=>`Dangerous <b>${w}</b>`, heroCalm:"Next 3 days: calm", heroFlat:"Flat land: no mudflows here", eyebrowFire:p=>`Wildfire · ${p}`, heroFireNear:(n,d)=>`Satellite sees <b>${n}</b> fires, nearest <b>${d} km</b> away`, heroFireWx:"Hot, dry and windy: fire spreads easily", fBodyNear:(p,n,d)=>`${p}. Satellite: ${n} fires, nearest ${d} km away. Keep away from smoke and be ready to leave. Call 112.`, heroProb:p=>` · confidence <b>${p}%</b>`,
   lgP:"Rain", lgIdx:"Danger", lgBand:"Forecast spread", lgThr:"Threshold",
   nowHint:(s,p)=>`${s} of 100 · rain in 24 h: ${p} mm`,
   dangerNow:"right now", inH:r=>`in ${r} h`, notExpected:"not expected",
@@ -449,7 +456,7 @@ const T = {
   hSel:"Сель", hWhy:"Почему", hTodo:"Что делать", hFire:"Пожар",
   kNow:"Сейчас", kWhen:"Когда опасно", kProb:"Точность",
   eyebrow:p=>`Сель · ${p}`,
-  heroWhen:w=>`Опасно <b>${w}</b>`, heroCalm:"Ближайшие 3 дня — спокойно", heroProb:p=>` · точность <b>${p}%</b>`,
+  heroWhen:w=>`Опасно <b>${w}</b>`, heroCalm:"Ближайшие 3 дня — спокойно", heroFlat:"Равнина: селей здесь не бывает", eyebrowFire:p=>`Пожар · ${p}`, heroFireNear:(n,d)=>`Спутник видит <b>${n}</b> очагов, ближайший в <b>${d} км</b>`, heroFireWx:"Жарко, сухо и ветрено: огонь легко разгорится", fBodyNear:(p,n,d)=>`${p}. Спутник: ${n} очагов, ближайший в ${d} км. Держитесь подальше от дыма и будьте готовы уехать. 112.`, heroProb:p=>` · точность <b>${p}%</b>`,
   lgP:"Дождь", lgIdx:"Опасность", lgBand:"Разброс прогнозов", lgThr:"Порог",
   nowHint:(s,p)=>`${s} из 100 · дождь за сутки ${p} мм`,
   dangerNow:"уже сейчас", inH:r=>`через ${r} ч`, notExpected:"не ждём",
@@ -503,7 +510,7 @@ const T = {
   hSel:"Сел", hWhy:"Неге", hTodo:"Не істеу керек", hFire:"Өрт",
   kNow:"Қазір", kWhen:"Қашан қауіпті", kProb:"Дәлдік",
   eyebrow:p=>`Сел · ${p}`,
-  heroWhen:w=>`Қауіп <b>${w}</b>`, heroCalm:"Алдағы 3 күн — тыныш", heroProb:p=>` · дәлдік <b>${p}%</b>`,
+  heroWhen:w=>`Қауіп <b>${w}</b>`, heroCalm:"Алдағы 3 күн — тыныш", heroFlat:"Жазық жер: мұнда сел болмайды", eyebrowFire:p=>`Өрт · ${p}`, heroFireNear:(n,d)=>`Спутник <b>${n}</b> ошақ көрді, ең жақыны <b>${d} км</b>`, heroFireWx:"Ыстық, құрғақ, желді: өрт оңай тұтанады", fBodyNear:(p,n,d)=>`${p}. Спутник: ${n} ошақ, ең жақыны ${d} км. Түтіннен аулақ болыңыз, кетуге дайын болыңыз. 112.`, heroProb:p=>` · дәлдік <b>${p}%</b>`,
   lgP:"Жаңбыр", lgIdx:"Қауіп", lgBand:"Болжамдар айырмасы", lgThr:"Шек",
   nowHint:(s,p)=>`100-ден ${s} · тәуліктегі жаңбыр ${p} мм`,
   dangerNow:"қазір", inH:r=>`${r} сағаттан кейін`, notExpected:"күтілмейді",
@@ -922,18 +929,18 @@ const WorldMap = (() => {
     const pop = L.popup().setLatLng(e.latlng).setContent(`<div class="pp">${t.calc}</div>`).openOn(map);
     try {
       const pt = await addRelief(makePoint("pt", lat, lon, null));
-      const [res] = await Promise.all([loadLive(pt), nameFor(pt)]);
-      const sl = level(res.maxSel), fl = level(res.maxFire.score), lg = state.lang;
+      const [res, , fm] = await Promise.all([loadLive(pt), nameFor(pt), loadFirms(pt)]);
+      const sl = level(res.maxSel), fe = fireEff(res, fm), fl = level(fe.score), lg = state.lang;
       pop.setContent(`<div class="pp"><b>${pname(pt)}</b>` +
         `<div class="row"><span class="k">${t.pSel}</span><span style="color:${sl.color}">${sl[lg]}${t.pWhen(whenText(res))}</span></div>` +
         `<div class="row"><span class="k">${t.pFire}</span><span style="color:${fl.color}">${fl[lg]}</span></div>` +
+        (fm && !fm.error ? `<div class="src">${t.firms(fm.count, fm.nearest)}</div>` : "") +
         (pt.elev != null ? `<div class="src">${t.elevLine(pt.elev, pt.relief)}</div>` : "") +
         `<button id="ppGo">${t.more}</button></div>`);
       document.getElementById("ppGo").onclick = () => {
         state.pt = pt; state.place = pt; state.mode = "live";
         document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x.dataset.mode === "live"));
-        state.result = res; state.firms = null; map.closePopup(); render(); checkAlerts();
-        loadFirms(pt).then(f => { state.firms = f; if (state.place === pt) render(); });
+        state.result = res; state.firms = fm; map.closePopup(); render(); checkAlerts();
         scrollTo({top: 0, behavior: "smooth"});
       };
     } catch (_) { pop.setContent(`<div class="pp">${t.calcErr}</div>`); }
@@ -1012,14 +1019,18 @@ function render() {
   b.textContent = res.source.kind === "sim" ? t.simBanner : res.source.error ? t.liveErr(res.source.error) : "";
 
   // hero
-  $("heroEyebrow").textContent = t.eyebrow(pname(p));
-  const hl = $("heroLevel"); hl.textContent = peak[lg]; hl.style.color = peak.color;
-  const w = whenText(res);
-  $("heroSub").innerHTML = (w ? t.heroWhen(w) : t.heroCalm) + (res.prob != null && w ? t.heroProb(res.prob) : "");
-  [...$("scale").children].forEach((d, i) => d.classList.toggle("on", i <= lvlIdx(res.maxSel)));
+  const fe = fireEff(res, state.firms), w = whenText(res);
+  // на главном экране — та опасность, что сильнее: сель или пожар
+  const heroFire = fe.score >= 25 && lvlIdx(fe.score) > lvlIdx(res.maxSel);
+  const heroLv = heroFire ? level(fe.score) : peak;
+  $("heroEyebrow").textContent = heroFire ? t.eyebrowFire(pname(p)) : t.eyebrow(pname(p));
+  const hl = $("heroLevel"); hl.textContent = heroLv[lg]; hl.style.color = heroLv.color;
+  $("heroSub").innerHTML = heroFire ? (fe.sat ? t.heroFireNear(fe.count, fe.nearest) : t.heroFireWx)
+    : (w ? t.heroWhen(w) : p.selScale === 0 ? t.heroFlat : t.heroCalm) + (res.prob != null && w ? t.heroProb(res.prob) : "");
+  [...$("scale").children].forEach((d, i) => d.classList.toggle("on", i <= lvlIdx(heroFire ? fe.score : res.maxSel)));
   $("coords").innerHTML = `${p.lat.toFixed(3)}° N &nbsp;${p.lon.toFixed(3)}° E<br>${res.source.kind === "sim" ? t.sim.toUpperCase() : (res.source.ensModel || "").toUpperCase().replace("_", " ")}${res.members ? " × " + res.members : ""}`;
   WorldMap.mark(p);
-  Terrain.set({risk: res.maxSel, color: peak.color, marker: {lat: p.lat, lon: p.lon}, label: pname(p).split(",")[0]});
+  Terrain.set({risk: heroFire ? fe.score : res.maxSel, color: heroLv.color, marker: {lat: p.lat, lon: p.lon}, label: pname(p).split(",")[0]});
 
   // моё место
   const lc = $("locCard");
@@ -1052,14 +1063,14 @@ function render() {
   $("selTodo").innerHTML = list(t.advice.sel[lvlIdx(res.maxSel)]);
 
   // пожар
-  const fr = res.maxFire, fl = level(fr.score), hh = res.h, i = res.maxFireIdx, fm = state.firms;
-  const fe = $("fireLevel"); fe.textContent = fl[lg]; fe.style.color = fl.color;
+  const fr = res.maxFire, fl = level(fe.score), hh = res.h, i = res.maxFireIdx, fm = state.firms;
+  const fEl = $("fireLevel"); fEl.textContent = fl[lg]; fEl.style.color = fl.color;
   $("fireSub").textContent = t.fPeak(fmtTime(hh.t[i]));
   $("fireWhy").innerHTML = cells([
     [t.fT, `${hh.T[i] ?? "—"}°C`], [t.fRH, `${hh.RH[i] ?? "—"}%`], [t.fW, `${hh.W[i] ?? "—"} ${t.kmh}`], [t.fDry, `${res.fire[res.nowIdx].dryDays}`],
   ]) + ((hh.SD[i] || 0) > 0.05 ? `<div style="grid-column:1/-1"><span>❄</span><b style="font-size:14px">${t.fSnow}</b></div>` : "")
      + (fm ? `<div style="grid-column:1/-1"><span>NASA FIRMS</span><b style="font-size:14px">${fm.error ? t.firmsErr : t.firms(fm.count, fm.nearest)}</b></div>` : "");
-  $("fireTodo").innerHTML = list(t.advice.fire[lvlIdx(fr.score)]);
+  $("fireTodo").innerHTML = list(t.advice.fire[lvlIdx(fe.score)]);
 
   // телефон: анимация только если сообщение поменялось
   const a = alertContent(), sig = a.title + a.body;
@@ -1140,8 +1151,8 @@ function checkAlerts() {
   const selKey = res.maxSel >= HIGH ? `${state.place.id}:${lvlIdx(res.maxSel)}` : "";
   if (selKey && localStorage.getItem("lastSel") !== selKey) { const a = alertContent(); showNotify(pre + a.title, a.body, "sel"); }
   localStorage.setItem("lastSel", selKey);
-  const fs = res.maxFire.score, fireKey = fs >= HIGH ? `${state.place.id}:${lvlIdx(fs)}` : "";
-  if (fireKey && localStorage.getItem("lastFire") !== fireKey) showNotify(pre + t.fTitle(level(fs)[state.lang]), t.fBody(p), "fire");
+  const fe = fireEff(res, state.firms), fs = fe.score, fireKey = fs >= HIGH ? `${state.place.id}:${lvlIdx(fs)}` : "";
+  if (fireKey && localStorage.getItem("lastFire") !== fireKey) showNotify(pre + t.fTitle(level(fs)[state.lang]), fe.sat ? t.fBodyNear(p, fe.count, fe.nearest) : t.fBody(p), "fire");
   localStorage.setItem("lastFire", fireKey);
 }
 
