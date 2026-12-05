@@ -137,6 +137,7 @@
   .map-status{margin-left:auto;font-size:11px;color:var(--faint)}
   #map{height:min(62vh,560px);min-height:380px;border:1px solid var(--line);border-radius:6px;background:#0e1114}
   #map:focus{outline:none}
+  .base-tiles{filter:invert(1) hue-rotate(180deg) grayscale(.85) brightness(.78) contrast(.92)}
   .map-hint{font-size:13px;color:var(--faint);margin-top:8px}
   .leaflet-container{font-family:inherit;background:#0e1114}
   .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#11151a;color:var(--ink);border:1px solid var(--line2);box-shadow:none}
@@ -329,7 +330,7 @@ const T = {
   aOk:p=>`${p}: всё спокойно.`, sms:"МЧС: Возможен сель. Не подходите к рекам. 112",
   fTitle:lv=>`Пожар: ${lv}`, fBody:p=>`${p}. Жарко, сухо, ветрено. Не разводите огонь. Увидели дым — 112.`,
   locale:"ru-RU",
-  hMap:"Что происходит в мире", lyFires:"Пожары со спутника (сутки)", lyEvents:"Стихийные бедствия", lyRain:"Дождь сейчас",
+  hMap:"Что происходит в мире", lyFires:"Пожары со спутника", lyEvents:"Стихийные бедствия", lyRain:"Дождь сейчас",
   mapHint:"Нажмите на любую точку мира — посчитаем риск селя и пожара именно там.",
   statFires:n=>`пожаров: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`событий: ${n}`, statOff:"нет связи",
   calc:"Считаем…", calcErr:"Не удалось получить прогноз для этой точки.", more:"Подробный прогноз здесь", ptName:"Точка на карте",
@@ -380,7 +381,7 @@ const T = {
   aOk:p=>`${p}: бәрі тыныш.`, sms:"ТЖМ: Сел болуы мүмкін. Өзенге жақындамаңыз. 112",
   fTitle:lv=>`Өрт: ${lv}`, fBody:p=>`${p}. Ыстық, құрғақ, желді. От жақпаңыз. Түтін көрсеңіз — 112.`,
   locale:"kk-KZ",
-  hMap:"Әлемде не болып жатыр", lyFires:"Спутниктен өрттер (тәулік)", lyEvents:"Табиғи апаттар", lyRain:"Қазір жаңбыр",
+  hMap:"Әлемде не болып жатыр", lyFires:"Спутниктен өрттер", lyEvents:"Табиғи апаттар", lyRain:"Қазір жаңбыр",
   mapHint:"Әлемнің кез келген нүктесін басыңыз — дәл сол жердегі сел мен өрт қаупін есептейміз.",
   statFires:n=>`өрт: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`оқиға: ${n}`, statOff:"байланыс жоқ",
   calc:"Есептеп жатырмыз…", calcErr:"Бұл нүкте үшін болжам алу мүмкін болмады.", more:"Осы жердің толық болжамы", ptName:"Картадағы нүкте",
@@ -507,14 +508,28 @@ async function loadLive(p) {
   }
   return analyse(h, ens, {kind:"live", ensModel}, p.selScale ?? 1);
 }
+// NASA FIRMS: пробуем спутники по очереди, берём первый, где есть данные
+async function firmsRows(box, days) {
+  let ok = false, last = {rows: [], head: []};
+  for (const src of ["VIIRS_NOAA20_NRT", "VIIRS_SNPP_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"]) {
+    try {
+      const r = await fetch(`https://firms.modaps.eosdis.nasa.gov/api/area/csv/${FIRMS_KEY}/${src}/${box}/${days}`);
+      if (!r.ok) continue;
+      const rows = (await r.text()).trim().split("\n"), head = rows.shift().split(",");
+      if (head.indexOf("latitude") < 0) continue;
+      ok = true; last = {rows, head};
+      if (rows.length) return last;
+    } catch (_) {}
+  }
+  if (!ok) throw new Error("firms");
+  return last;
+}
 // NASA FIRMS: спутниковые очаги пожаров в радиусе 100 км за 5 дней
 async function loadFirms(p) {
   if (!FIRMS_KEY) return null;
   try {
     const bbox = [p.lon - 1.3, p.lat - 0.95, p.lon + 1.3, p.lat + 0.95].map(v => v.toFixed(2)).join(",");
-    const r = await fetch(`https://firms.modaps.eosdis.nasa.gov/api/area/csv/${FIRMS_KEY}/VIIRS_SNPP_NRT/${bbox}/5`);
-    if (!r.ok) throw 0;
-    const rows = (await r.text()).trim().split("\n"), head = rows.shift().split(",");
+    const {rows, head} = await firmsRows(bbox, 5);
     const la = head.indexOf("latitude"), lo = head.indexOf("longitude");
     if (la < 0) throw 0;
     const d = rows.map(l => l.split(",")).map(c => kmBetween(p.lat, p.lon, +c[la], +c[lo])).filter(x => x <= 100);
@@ -653,8 +668,9 @@ const WorldMap = (() => {
   const stub = {focus(){}, mark(){}, relabel(){}};
   if (!window.L) return stub;
   const map = L.map("map", {worldCopyJump: true, preferCanvas: true, minZoom: 2, zoomSnap: .5}).setView([43.2, 76.9], 4);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    {subdomains: "abcd", maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a> · NASA FIRMS · NASA EONET · RainViewer'}).addTo(map);
+  // Бесплатная подложка OpenStreetMap (без ключа), затемнена фильтром под стиль сайта
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {maxZoom: 19, className: "base-tiles", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · NASA FIRMS · NASA EONET · RainViewer'}).addTo(map);
   const fires = L.layerGroup().addTo(map), events = L.layerGroup().addTo(map);
   let rain = null, nFires = null, nEvents = null, eventData = null;
   const here = L.circleMarker([0, 0], {radius: 7, color: "#e8e6e1", weight: 2, fillOpacity: 0}).addTo(map);
@@ -673,12 +689,10 @@ const WorldMap = (() => {
     fires.clearLayers(); if (!$("lyFires").checked || !FIRMS_KEY) { nFires = FIRMS_KEY ? null : -1; return status(); }
     const b = map.getBounds(), id = ++fireReq;
     const w = Math.max(-180, b.getWest()), e = Math.min(180, b.getEast()), s = Math.max(-90, b.getSouth()), n = Math.min(90, b.getNorth());
-    const src = map.getZoom() < 5 ? "MODIS_NRT" : "VIIRS_SNPP_NRT";
+    const days = map.getZoom() < 5 ? 1 : 2, box = [w, s, e, n].map(v => v.toFixed(2)).join(",");
     nFires = null; status();
     try {
-      const r = await fetch(`https://firms.modaps.eosdis.nasa.gov/api/area/csv/${FIRMS_KEY}/${src}/${[w, s, e, n].map(v => v.toFixed(2)).join(",")}/1`);
-      if (!r.ok) throw 0;
-      const rows = (await r.text()).trim().split("\n"), head = rows.shift().split(",");
+      const {rows, head} = await firmsRows(box, days);
       const ia = head.indexOf("latitude"), io = head.indexOf("longitude"), ifr = head.indexOf("frp"), id8 = head.indexOf("acq_date");
       if (ia < 0) throw 0;
       if (id !== fireReq) return;
