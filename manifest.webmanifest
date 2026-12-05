@@ -1,5 +1,7 @@
 {
-  "name": "Prophecy — сели и пожары заранее",
+  "name": "Prophecy — mudflows and wildfires, early",
+  "description": "Early warnings for mudflows and wildfires, in plain language. English, Russian, Kazakh.",
+  "lang": "en",
   "short_name": "Prophecy",
   "start_url": "./",
   "scope": "./",

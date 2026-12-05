@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <title>Prophecy</title>
+<meta name="description" content="Prophecy: early warnings for mudflows and wildfires, in plain language. No sign-up.">
 <style>
 /* handjet-cyrillic-ext-400-normal */
 @font-face {
@@ -266,7 +267,7 @@
       <button id="btnLocate" data-i="locate"></button>
       <select id="place"></select>
       <div class="seg" id="mode"><button data-mode="live" class="on" data-i="live"></button><button data-mode="sim" data-i="sim"></button></div>
-      <div class="seg" id="lang"><button data-lang="ru" class="on">RU</button><button data-lang="kz">KZ</button></div>
+      <div class="seg" id="lang"><button data-lang="en" class="on">EN</button><button data-lang="ru">RU</button><button data-lang="kz">KZ</button></div>
     </div>
   </div>
   <div class="coords" id="coords"></div>
@@ -362,33 +363,87 @@
 const FIRMS_KEY = "7526f5d4f9fe6cf03340bca3eb929dee";
 
 const PLACES = [
-  {id:"medeu",   lat:43.157, lon:77.059, ru:{name:"Медеу"},                     kz:{name:"Медеу"}},
-  {id:"bao",     lat:43.050, lon:76.985, ru:{name:"Большое Алматинское озеро"}, kz:{name:"Үлкен Алматы көлі"}},
-  {id:"talgar",  lat:43.300, lon:77.240, ru:{name:"Талгар"},                    kz:{name:"Талғар"}},
-  {id:"kaskelen",lat:43.200, lon:76.620, ru:{name:"Каскелен"},                  kz:{name:"Қаскелең"}},
+  {id:"medeu",   lat:43.157, lon:77.059, en:{name:"Medeu"}, ru:{name:"Медеу"},                     kz:{name:"Медеу"}},
+  {id:"bao",     lat:43.050, lon:76.985, en:{name:"Big Almaty Lake"}, ru:{name:"Большое Алматинское озеро"}, kz:{name:"Үлкен Алматы көлі"}},
+  {id:"talgar",  lat:43.300, lon:77.240, en:{name:"Talgar"}, ru:{name:"Талгар"},                    kz:{name:"Талғар"}},
+  {id:"kaskelen",lat:43.200, lon:76.620, en:{name:"Kaskelen"}, ru:{name:"Каскелен"},                  kz:{name:"Қаскелең"}},
 ];
 // Селеопасные реки у Алматы (места выхода из гор, координаты примерные)
 const ZONES = [
-  {ru:"Малая Алматинка", kz:"Кіші Алматы",  lat:43.157, lon:77.059},
-  {ru:"Большая Алматинка",kz:"Үлкен Алматы",lat:43.050, lon:76.985},
-  {ru:"Аксай",           kz:"Ақсай",        lat:43.100, lon:76.820},
-  {ru:"Каргалинка",      kz:"Қарғалы",      lat:43.140, lon:76.860},
-  {ru:"Каскелен",        kz:"Қаскелең",     lat:43.200, lon:76.620},
-  {ru:"Талгар",          kz:"Талғар",       lat:43.300, lon:77.240},
-  {ru:"Есик",            kz:"Есік",         lat:43.330, lon:77.460},
+  {en:"Malaya Almatinka", ru:"Малая Алматинка", kz:"Кіші Алматы",  lat:43.157, lon:77.059},
+  {en:"Bolshaya Almatinka", ru:"Большая Алматинка",kz:"Үлкен Алматы",lat:43.050, lon:76.985},
+  {en:"Aksai", ru:"Аксай",           kz:"Ақсай",        lat:43.100, lon:76.820},
+  {en:"Kargalinka", ru:"Каргалинка",      kz:"Қарғалы",      lat:43.140, lon:76.860},
+  {en:"Kaskelen", ru:"Каскелен",        kz:"Қаскелең",     lat:43.200, lon:76.620},
+  {en:"Talgar", ru:"Талгар",          kz:"Талғар",       lat:43.300, lon:77.240},
+  {en:"Esik", ru:"Есик",            kz:"Есік",         lat:43.330, lon:77.460},
 ];
 const FAR_KM = 30, NEAR_KM = 5, HIGH = 50;
 const LEVELS = [
-  {min:75, ru:"Очень опасно", kz:"Өте қауіпті",  color:"#f85149"},
-  {min:50, ru:"Опасно",       kz:"Қауіпті",      color:"#f0883e"},
-  {min:25, ru:"Осторожно",    kz:"Абай болыңыз", color:"#e3b341"},
-  {min:0,  ru:"Спокойно",     kz:"Тыныш",        color:"#3fb68b"},
+  {min:75, en:"Very dangerous", ru:"Очень опасно", kz:"Өте қауіпті",  color:"#f85149"},
+  {min:50, en:"Dangerous", ru:"Опасно",       kz:"Қауіпті",      color:"#f0883e"},
+  {min:25, en:"Caution", ru:"Осторожно",    kz:"Абай болыңыз", color:"#e3b341"},
+  {min:0,  en:"Calm", ru:"Спокойно",     kz:"Тыныш",        color:"#3fb68b"},
 ];
 const level = s => LEVELS.find(l => s >= l.min);
 const lvlIdx = s => LEVELS.length - 1 - LEVELS.findIndex(l => s >= l.min);
 
 // ================================================================ ТЕКСТЫ
 const T = {
+ en: {
+  tagline:"mudflows and wildfires, early", live:"Now", sim:"Example", locate:"Where am I?", myPlace:"My place",
+  hSel:"Mudflow", hWhy:"Why", hTodo:"What to do", hFire:"Wildfire",
+  kNow:"Now", kWhen:"Dangerous when", kProb:"Confidence",
+  eyebrow:p=>`Mudflow · ${p}`,
+  heroWhen:w=>`Dangerous <b>${w}</b>`, heroCalm:"Next 3 days: calm", heroProb:p=>` · confidence <b>${p}%</b>`,
+  lgP:"Rain", lgIdx:"Danger", lgBand:"Forecast spread", lgThr:"Threshold",
+  nowHint:(s,p)=>`${s} of 100 · rain in 24 h: ${p} mm`,
+  dangerNow:"right now", inH:r=>`in ${r} h`, notExpected:"not expected",
+  whenHint:t=>`≈ ${t}`, noCross:"calm for 3 days",
+  probHint:(k,n)=>`${k} of ${n} forecasts agree`, na:"—", noEns:"couldn't cross-check",
+  wR3:"Downpour in 3 h", wR24:"Rain in 24 h", wFL:"Warm in the mountains up to", wSM:"Ground wetness", mm:"mm", m:"m",
+  fT:"Temperature", fRH:"Humidity", fW:"Wind", kmh:"km/h", fDry:"Days without rain", fSnow:"Snow on the ground: fire unlikely",
+  fPeak:p=>`peak: ${p}`, firms:(n,d)=>n?`NASA satellite: ${n} fires within 100 km, nearest ${d} km`:"NASA satellite: no fires nearby", firmsErr:"NASA satellite: no connection",
+  chNow:"now", chPast:"2 days ago", chFc:"3-day forecast",
+  simBanner:"Example: 10 hot days, then a downpour. The data isn't real. This is how the system warns you ahead of time.",
+  liveErr:e=>`Can't reach the weather service (${e}). Showing an example.`,
+  locating:"Finding your location…", geoErr:"Couldn't find your location. Allow location access or pick a place from the list.",
+  youAre:a=>`You are here: <b>${a}</b>`, nearest:(z,d)=>`Nearest dangerous river: ${z}, ${d} km`,
+  farMsg:"You're far from the mountains. Mudflows can't reach you.", nearMsg:"You're close to a dangerous river. Find out in advance where to climb to higher ground.",
+  midMsg:"A mudflow could reach here along the riverbed. Keep an eye on warnings.",
+  alertsOff:"Turn on alerts", alertsOn:"Alerts on ✓", alertsDenied:"Your browser blocked notifications. Allow them in the site settings.",
+  alertsHint:"No sign-up. Everything stays on your phone.",
+  notifyBtn:"Test a notification", channels:"In real life everyone gets the message: the app, emergency SMS, sirens.",
+  footer:"Data: Open-Meteo (ECMWF, DWD, NOAA), NASA FIRMS satellites, OpenStreetMap. Student prototype: the risk rules still need checking with Kazakhstan's mudflow protection service. In an emergency, call 112.",
+  app:"Prophecy · now", aTitle:lv=>`Mudflow: ${lv}`,
+  aBody:(p,w,pr)=>`${p}. Dangerous ${w}. Confidence ${pr}. Stay out of the gorges, move away from the river to higher ground. Help: 112.`,
+  testPrefix:"Test · ", simPrefix:"Example · ", noAlerts:"No warnings",
+  diag:{insecure:"Notifications only work from an https:// link, not from a file on your computer.", iosHome:"On iPhone: first tap “Add to Home Screen”, open the app from its icon and turn on alerts there.", denied:"Notifications are blocked for this site in your browser settings. Allow them (the 🔒 icon next to the address).", unsupported:"This browser doesn't support notifications."},
+  aOk:p=>`${p}: all calm.`, sms:"Emergency service: mudflow possible. Stay away from rivers. 112",
+  fTitle:lv=>`Wildfire: ${lv}`, fBody:p=>`${p}. Hot, dry and windy. Don't light fires. See smoke? Call 112.`,
+  locale:"en-US",
+  install:"⬇ Install the app", iosHint:"On iPhone: tap Share <b>⬆</b> at the bottom of Safari, then “Add to Home Screen”. The app will appear next to your other apps.",
+  hMap:"What's happening around the world", lyFires:"Fires from satellites", lyEvents:"Natural disasters", lyRain:"Rain now",
+  mapHint:"Tap anywhere on the map and we'll work out the mudflow and wildfire risk right there.",
+  statFires:n=>`fires: ${n.toLocaleString("en-US")}`, statEvents:n=>`events: ${n}`, statOff:"no connection",
+  calc:"Calculating…", calcErr:"Couldn't get a forecast for this spot.", more:"Full forecast here", ptName:"Point on the map",
+  pSel:"Mudflow", pFire:"Wildfire", pWhen:w=>w?` · ${w}`:"", fireDot:(d,frp)=>`Fire · NASA satellite · ${d} · power ${frp} MW`,
+  cats:{wildfires:"Wildfire",severeStorms:"Severe storm",volcanoes:"Volcano",floods:"Flood",landslides:"Landslide / mudflow",dustHaze:"Dust storm",drought:"Drought",tempExtremes:"Extreme heat/cold",snow:"Heavy snow"},
+  since:d=>`since ${d}`, source:"source",
+  elevLine:(e,r)=>`Elevation ${e} m · height difference nearby ${r} m`,
+  flatMsg:"Flat land here: no mudflows. Showing wildfire risk and weather.",
+  hillMsg:"Hills: a mudflow is possible near rivers and ravines in heavy rain.",
+  mountMsg:"Mountains nearby: mudflows are possible in heavy rain and heat.",
+  advice:{
+   sel:[["All calm.","Check here before you head into the mountains."],
+        ["Keep an eye on the forecast.","Don't pitch tents by rivers.","Find out how to get to higher ground fast."],
+        ["Stay out of the gorges.","Don't stand by rivers or on bridges.","Pack documents, medicine and water.","Charge your phone."],
+        ["Move away from the river up the slope, not along the river.","Don't cross the river or flooded roads.","Help elderly neighbours and children.","Call 112."]],
+   fire:[["No need to worry about fire."],
+        ["Fires only in proper fire pits; put them out completely."],
+        ["Don't light campfires or burn grass.","Don't leave glass or cigarette butts behind."],
+        ["Fires in the mountains are banned.","See smoke? Call 112 and move upwind."]]},
+ },
  ru: {
   tagline:"сели и пожары — заранее", live:"Сейчас", sim:"Пример", locate:"Где я?", myPlace:"Моё место",
   hSel:"Сель", hWhy:"Почему", hTodo:"Что делать", hFire:"Пожар",
@@ -500,7 +555,7 @@ const T = {
 };
 
 // ================================================================ состояние
-let state = {place: PLACES[0], mode: "live", lang: "ru", result: null, firms: null, me: null,
+let state = {place: PLACES[0], mode: "live", lang: ["en","ru","kz"].includes(localStorage.getItem("lang")) ? localStorage.getItem("lang") : "en", result: null, firms: null, me: null,
              alerts: localStorage.getItem("alerts") === "on"};
 const L_ = () => T[state.lang];
 const pname = p => p.id === "me" || p.id === "pt" ? (p.addr || (p.id === "me" ? T[state.lang].myPlace : `${p.lat.toFixed(2)}, ${p.lon.toFixed(2)}`)) : p[state.lang].name;
@@ -512,9 +567,9 @@ const KZ_M = ["қаң","ақп","нау","сәу","мам","мау","шіл","т
 const KZ_MF = ["қаңтар","ақпан","наурыз","сәуір","мамыр","маусым","шілде","тамыз","қыркүйек","қазан","қараша","желтоқсан"];
 const KZ_WD = ["жексенбі","дүйсенбі","сейсенбі","сәрсенбі","бейсенбі","жұма","сенбі"];
 const hhmm = d => `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-const fmtDay = t => { const d = new Date(t); return state.lang === "kz" ? `${d.getDate()} ${KZ_M[d.getMonth()]}` : d.toLocaleDateString("ru-RU", {day:"numeric", month:"short"}); };
+const fmtDay = t => { const d = new Date(t); return state.lang === "kz" ? `${d.getDate()} ${KZ_M[d.getMonth()]}` : d.toLocaleDateString(L_().locale, {day:"numeric", month:"short"}); };
 const fmtTime = t => `${fmtDay(t)}, ${hhmm(new Date(t))}`;
-const fmtLongDate = d => state.lang === "kz" ? `${d.getDate()} ${KZ_MF[d.getMonth()]}, ${KZ_WD[d.getDay()]}` : d.toLocaleDateString("ru-RU", {weekday:"long", day:"numeric", month:"long"});
+const fmtLongDate = d => state.lang === "kz" ? `${d.getDate()} ${KZ_MF[d.getMonth()]}, ${KZ_WD[d.getDay()]}` : d.toLocaleDateString(L_().locale, {weekday:"long", day:"numeric", month:"long"});
 const pct = (arr, q) => { const a = [...arr].sort((x,y)=>x-y); return a[Math.min(a.length-1, Math.max(0, Math.round(q*(a.length-1))))]; };
 const kmBetween = (a1, o1, a2, o2) => { const r = Math.PI/180, x = Math.sin((a2-a1)*r/2)**2 + Math.cos(a1*r)*Math.cos(a2*r)*Math.sin((o2-o1)*r/2)**2; return 6371*2*Math.asin(Math.sqrt(x)); };
 
@@ -919,7 +974,7 @@ function whenText(res) {
 }
 function applyStatic() {
   const t = L_();
-  document.documentElement.lang = state.lang === "kz" ? "kk" : "ru";
+  document.documentElement.lang = state.lang === "kz" ? "kk" : state.lang;
   document.querySelectorAll("[data-i]").forEach(el => el.innerHTML = t[el.dataset.i]);
   const sel = $("place"), v = state.place.id;
   sel.innerHTML = [state.me, state.pt].filter(Boolean).concat(PLACES).map(p => `<option value="${p.id}">${p.id === "me" ? "📍 " + t.myPlace : p.id === "pt" ? "📌 " + t.ptName : pname(p)}</option>`).join("");
@@ -1095,7 +1150,7 @@ async function addRelief(p) {
 }
 async function reverseName(lat, lon) {
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=${lat}&lon=${lon}&accept-language=${state.lang === "kz" ? "kk,ru" : "ru"}`);
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=${lat}&lon=${lon}&accept-language=${state.lang === "kz" ? "kk,ru" : state.lang === "en" ? "en" : "ru"}`);
     const a = (await r.json()).address || {};
     return [a.road, a.suburb || a.city_district || a.neighbourhood, a.city || a.town || a.village || a.county].filter(Boolean).join(", ") || null;
   } catch (_) { return null; }
@@ -1139,8 +1194,12 @@ document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b)); state.mode = b.dataset.mode;
   localStorage.removeItem("lastSel"); localStorage.removeItem("lastFire"); load();
 });
-document.querySelectorAll("#lang button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#lang button").forEach(x => x.classList.toggle("on", x === b)); state.lang = b.dataset.lang; lastSig = ""; render(); WorldMap.relabel();
+document.querySelectorAll("#lang button").forEach(b => {
+  b.classList.toggle("on", b.dataset.lang === state.lang);
+  b.onclick = () => {
+    document.querySelectorAll("#lang button").forEach(x => x.classList.toggle("on", x === b)); state.lang = b.dataset.lang;
+    localStorage.setItem("lang", state.lang); lastSig = ""; render(); WorldMap.relabel();
+  };
 });
 setInterval(() => { $("pClock").textContent = hhmm(new Date()); }, 30000);
 setInterval(() => { if (state.alerts && state.mode === "live") load(); }, 15 * 60 * 1000);
