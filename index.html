@@ -112,6 +112,7 @@
   .notif b{display:block;font-size:14px;margin-bottom:2px}
   .sms{margin:8px 10px 0;background:#2a313b;border-radius:14px;padding:9px 12px;font-size:11.5px;opacity:0;transition:opacity .4s .25s}
   .sms.show{opacity:1}
+  .p-none{text-align:center;font-size:12px;color:var(--faint);margin-top:30px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase}
   .shake{animation:shake .45s}
   @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
   .side-ctrl{margin-top:16px;display:grid;gap:8px}
@@ -260,11 +261,13 @@
           <div class="date" id="pDate"></div>
           <div class="notif" id="notif"><div class="app"><i></i><span id="nApp"></span></div><b id="nTitle"></b><span id="nBody"></span></div>
           <div class="sms" id="sms"></div>
+          <div class="p-none" id="pNone"></div>
         </div>
       </div>
       <div class="side-ctrl">
         <button id="btnAlerts"></button>
         <p class="side-note" data-i="alertsHint"></p>
+        <p class="side-note" id="alertsDiag" style="color:#ffb3ad"></p>
         <button id="btnNotify" data-i="notifyBtn"></button>
         <p class="side-note" data-i="channels"></p>
       </div>
@@ -335,6 +338,8 @@ const T = {
   footer:"Данные: Open-Meteo (ECMWF, DWD, NOAA), спутники NASA FIRMS, OpenStreetMap. Учебный прототип: правила оценки нужно проверить вместе с Казселезащитой МЧС. При опасности — 112.",
   app:"Prophecy · сейчас", aTitle:lv=>`Сель: ${lv}`,
   aBody:(p,w,pr)=>`${p}. Опасно ${w}. Точность ${pr}. Не ходите в ущелья, отойдите от реки повыше. Помощь: 112.`,
+  testPrefix:"Тест · ", simPrefix:"Пример · ", noAlerts:"Предупреждений нет",
+  diag:{insecure:"Уведомления работают только по ссылке https://, а не из файла на компьютере.", iosHome:"На iPhone: сначала «На экран „Домой“», откройте приложение с иконки и включите оповещения там.", denied:"Уведомления для этого сайта запрещены в настройках браузера. Разрешите их (значок 🔒 слева от адреса).", unsupported:"Этот браузер не поддерживает уведомления."},
   aOk:p=>`${p}: всё спокойно.`, sms:"МЧС: Возможен сель. Не подходите к рекам. 112",
   fTitle:lv=>`Пожар: ${lv}`, fBody:p=>`${p}. Жарко, сухо, ветрено. Не разводите огонь. Увидели дым — 112.`,
   locale:"ru-RU",
@@ -387,6 +392,8 @@ const T = {
   footer:"Деректер: Open-Meteo (ECMWF, DWD, NOAA), NASA FIRMS спутниктері, OpenStreetMap. Оқу прототипі: бағалау ережелерін ТЖМ «Қазселденқорғау» мекемесімен бірге тексеру керек. Қауіп кезінде — 112.",
   app:"Prophecy · қазір", aTitle:lv=>`Сел: ${lv}`,
   aBody:(p,w,pr)=>`${p}. Қауіп ${w}. Дәлдік ${pr}. Шатқалдарға бармаңыз, өзеннен алыс биікке шығыңыз. Көмек: 112.`,
+  testPrefix:"Тест · ", simPrefix:"Мысал · ", noAlerts:"Ескерту жоқ",
+  diag:{insecure:"Хабарландыру компьютердегі файлдан емес, тек https:// сілтемесі арқылы жұмыс істейді.", iosHome:"iPhone-да: алдымен «На экран „Домой“» қосып, қосымшаны белгішеден ашыңыз да, хабарландыруды сол жерде қосыңыз.", denied:"Бұл сайт үшін хабарландыруға браузер баптауларында тыйым салынған. Рұқсат беріңіз (мекенжайдың сол жағындағы 🔒 белгісі).", unsupported:"Бұл браузер хабарландыруды қолдамайды."},
   aOk:p=>`${p}: бәрі тыныш.`, sms:"ТЖМ: Сел болуы мүмкін. Өзенге жақындамаңыз. 112",
   fTitle:lv=>`Өрт: ${lv}`, fBody:p=>`${p}. Ыстық, құрғақ, желді. От жақпаңыз. Түтін көрсеңіз — 112.`,
   locale:"kk-KZ",
@@ -922,6 +929,8 @@ function renderPhone(animate = true) {
   $("pDate").textContent = fmtLongDate(now);
   $("nApp").textContent = t.app;
   const a = alertContent(), n = $("notif"), s = $("sms");
+  $("pNone").textContent = a.danger ? "" : t.noAlerts;
+  if (!a.danger) { n.classList.remove("show"); s.classList.remove("show"); return; }
   $("nTitle").textContent = a.title; $("nBody").textContent = a.body; s.textContent = a.sms || "";
   n.querySelector(".app i").style.background = a.danger ? a.color : "var(--low)";
   if (!animate) { n.classList.add("show"); s.classList.toggle("show", !!a.danger); return; }
@@ -933,22 +942,41 @@ function renderPhone(animate = true) {
 }
 
 // ================================================================ уведомления (без регистрации)
-async function showNotify(title, body, tag) {
-  if (!("Notification" in window) || Notification.permission !== "granted") return false;
-  const reg = "serviceWorker" in navigator && await navigator.serviceWorker.getRegistration();
-  try { if (reg) { await reg.showNotification(title, {body, tag, icon: "icon-192.png", badge: "icon-192.png"}); return true; } } catch (_) {}
-  try { new Notification(title, {body, tag, icon: "icon-192.png"}); return true; } catch (_) { return false; }
+// Почему уведомления не могут прийти (null = всё в порядке)
+function notifyProblem() {
+  const d = L_().diag;
+  if (!window.isSecureContext) return d.insecure;
+  if (!("Notification" in window)) return /iphone|ipad|ipod/i.test(navigator.userAgent) ? d.iosHome : d.unsupported;
+  if (Notification.permission === "denied") return d.denied;
+  return null;
 }
+async function showNotify(title, body, tag) {
+  if (notifyProblem() || Notification.permission !== "granted") return false;
+  const opts = {body, tag, icon: "icon-192.png", badge: "icon-192.png", renotify: true};
+  // через сервис-воркер (обязательно на Android), с запасным вариантом для компьютера
+  if ("serviceWorker" in navigator) {
+    try {
+      const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 2000))]);
+      if (reg) { await reg.showNotification(title, opts); return true; }
+    } catch (_) {}
+  }
+  try { new Notification(title, opts); return true; } catch (_) { return false; }
+}
+// Тестовое уведомление: всегда пример предупреждения об опасности (без «всё спокойно»)
 async function browserNotify() {
   if (!state.result) return;
-  const a = alertContent();
+  const t = L_(), lg = state.lang;
   if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
-  if (!(await showNotify(a.title, a.body, "test"))) alert(a.title + "\n\n" + a.body);
+  const real = alertContent();
+  const a = real.danger ? real : {title: t.aTitle(level(80)[lg]), body: t.aBody(pname(state.place), t.inH("15–21"), "90%")};
+  const ok = await showNotify(t.testPrefix + a.title, a.body, "test");
+  renderAlertsBtn();
+  if (!ok) alert(notifyProblem() || t.diag.denied);
 }
-function renderAlertsBtn() { const b = $("btnAlerts"); b.textContent = state.alerts ? L_().alertsOn : L_().alertsOff; b.classList.toggle("on", state.alerts); }
+function renderAlertsBtn() { const b = $("btnAlerts"); b.textContent = state.alerts ? L_().alertsOn : L_().alertsOff; b.classList.toggle("on", state.alerts); $("alertsDiag").textContent = notifyProblem() || ""; }
 async function toggleAlerts() {
   if (!state.alerts) {
-    if (!("Notification" in window)) { alert(L_().alertsDenied); return; }
+    const pr = notifyProblem(); if (pr) { alert(pr); renderAlertsBtn(); return; }
     const perm = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
     if (perm !== "granted") { alert(L_().alertsDenied); return; }
     state.alerts = true; localStorage.removeItem("lastSel"); localStorage.removeItem("lastFire");
@@ -959,12 +987,13 @@ async function toggleAlerts() {
 // Уведомление только когда опасность впервые выросла до «Опасно» (без повторов)
 function checkAlerts() {
   const res = state.result; if (!state.alerts || !res) return;
-  const t = L_(), p = pname(state.place);
+  if (res.source.kind === "fallback") return; // нет связи — не тревожим людей выдуманными данными
+  const t = L_(), p = pname(state.place), pre = res.source.kind === "sim" ? t.simPrefix : "";
   const selKey = res.maxSel >= HIGH ? `${state.place.id}:${lvlIdx(res.maxSel)}` : "";
-  if (selKey && localStorage.getItem("lastSel") !== selKey) { const a = alertContent(); showNotify(a.title, a.body, "sel"); }
+  if (selKey && localStorage.getItem("lastSel") !== selKey) { const a = alertContent(); showNotify(pre + a.title, a.body, "sel"); }
   localStorage.setItem("lastSel", selKey);
   const fs = res.maxFire.score, fireKey = fs >= HIGH ? `${state.place.id}:${lvlIdx(fs)}` : "";
-  if (fireKey && localStorage.getItem("lastFire") !== fireKey) showNotify(t.fTitle(level(fs)[state.lang]), t.fBody(p), "fire");
+  if (fireKey && localStorage.getItem("lastFire") !== fireKey) showNotify(pre + t.fTitle(level(fs)[state.lang]), t.fBody(p), "fire");
   localStorage.setItem("lastFire", fireKey);
 }
 
@@ -1029,7 +1058,8 @@ $("btnLocate").onclick = locate;
 $("btnAlerts").onclick = toggleAlerts;
 $("btnNotify").onclick = browserNotify;
 document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b)); state.mode = b.dataset.mode; load();
+  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b)); state.mode = b.dataset.mode;
+  localStorage.removeItem("lastSel"); localStorage.removeItem("lastFire"); load();
 });
 document.querySelectorAll("#lang button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#lang button").forEach(x => x.classList.toggle("on", x === b)); state.lang = b.dataset.lang; lastSig = ""; render(); WorldMap.relabel();
