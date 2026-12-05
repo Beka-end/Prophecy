@@ -10,54 +10,93 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <title>Prophecy</title>
 <style>
-/* tiny5-cyrillic-ext-400-normal */
+/* handjet-cyrillic-ext-400-normal */
 @font-face {
-  font-family: 'Tiny5';
+  font-family: 'Handjet';
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url(vendor/tiny5/tiny5-cyrillic-ext-400-normal.woff2) format('woff2');
+  src: url(vendor/handjet/handjet-cyrillic-ext-400-normal.woff2) format('woff2');
   unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
 }
 
-/* tiny5-cyrillic-400-normal */
+/* handjet-cyrillic-400-normal */
 @font-face {
-  font-family: 'Tiny5';
+  font-family: 'Handjet';
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url(vendor/tiny5/tiny5-cyrillic-400-normal.woff2) format('woff2');
+  src: url(vendor/handjet/handjet-cyrillic-400-normal.woff2) format('woff2');
   unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
 }
 
-/* tiny5-latin-ext-400-normal */
+/* handjet-latin-ext-400-normal */
 @font-face {
-  font-family: 'Tiny5';
+  font-family: 'Handjet';
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url(vendor/tiny5/tiny5-latin-ext-400-normal.woff2) format('woff2');
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+  src: url(vendor/handjet/handjet-latin-ext-400-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
-/* tiny5-latin-400-normal */
+/* handjet-latin-400-normal */
 @font-face {
-  font-family: 'Tiny5';
+  font-family: 'Handjet';
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url(vendor/tiny5/tiny5-latin-400-normal.woff2) format('woff2');
+  src: url(vendor/handjet/handjet-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}/* handjet-cyrillic-ext-700-normal */
+@font-face {
+  font-family: 'Handjet';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(vendor/handjet/handjet-cyrillic-ext-700-normal.woff2) format('woff2');
+  unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+/* handjet-cyrillic-700-normal */
+@font-face {
+  font-family: 'Handjet';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(vendor/handjet/handjet-cyrillic-700-normal.woff2) format('woff2');
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+/* handjet-latin-ext-700-normal */
+@font-face {
+  font-family: 'Handjet';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(vendor/handjet/handjet-latin-ext-700-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* handjet-latin-700-normal */
+@font-face {
+  font-family: 'Handjet';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(vendor/handjet/handjet-latin-700-normal.woff2) format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
   :root{
     --bg:#0b0d10; --panel:#11151a; --line:#1f252d; --line2:#2a313b;
     --ink:#e8e6e1; --dim:#8b929c; --faint:#59606a;
     --low:#3fb68b; --mod:#e3b341; --high:#f0883e; --ext:#f85149; --rain:#4c8dff;
-    --mono:"Tiny5",ui-monospace,Menlo,monospace; --px:"Tiny5",system-ui,sans-serif;
+    --mono:"Handjet",ui-monospace,Menlo,monospace; --px:"Handjet",system-ui,sans-serif;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--px);-webkit-font-smoothing:none;font-size:19px}
-  *{letter-spacing:0!important}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--px);-webkit-font-smoothing:antialiased;font-size:20px}
+  *{letter-spacing:.01em!important}
+  .tile .val,.fire-head .lv,.why b,#btnAlerts,#btnInstall{font-weight:700!important}
   .logo{height:42px;image-rendering:pixelated;display:block}
   button,select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line2);border-radius:6px;padding:7px 12px;cursor:pointer;transition:border-color .15s,background .15s}
   button:hover,select:hover{border-color:var(--dim)}
@@ -86,7 +125,7 @@
   .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none}
   .hero-info{position:absolute;left:28px;bottom:30px;z-index:3;max-width:640px}
   .eyebrow{font-family:var(--mono);font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-  .big{font-size:clamp(48px,9vw,104px);font-weight:400;letter-spacing:-.035em;line-height:.95;margin:10px 0 12px;transition:color .4s}
+  .big{font-size:clamp(60px,11vw,132px);font-weight:700!important;font-weight:400;letter-spacing:-.035em;line-height:.95;margin:10px 0 12px;transition:color .4s}
   .hero-sub{font-size:20px;color:var(--ink);opacity:.9}
   .hero-sub b{font-family:var(--mono);font-weight:400}
   .scale{position:absolute;right:28px;bottom:34px;z-index:3;display:flex;gap:3px;align-items:flex-end}
@@ -706,7 +745,7 @@ const Terrain = (() => {
         ctx.beginPath(); ctx.ellipse(q[0], q[1], 6 + 22 * ph, (6 + 22 * ph) * 0.38, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = "rgba(232,230,225,.8)"; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0], q[1] - 54); ctx.stroke();
         ctx.fillStyle = color; ctx.beginPath(); ctx.arc(q[0], q[1], 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.font = "14px Tiny5,monospace"; ctx.fillStyle = "#e8e6e1"; ctx.fillText(label.toUpperCase(), q[0] + 8, q[1] - 46);
+        ctx.font = "16px Handjet,monospace"; ctx.fillStyle = "#e8e6e1"; ctx.fillText(label.toUpperCase(), q[0] + 8, q[1] - 46);
       }
     }
   }
