@@ -461,7 +461,7 @@ const T = {
   install:"⬇ Install the app", iosHint:"On iPhone: tap Share <b>⬆</b> at the bottom of Safari, then “Add to Home Screen”. The app will appear next to your other apps.",
   hMap:"What's happening around the world", lyFires:"Fires from satellites", lyEvents:"Natural disasters", lyRain:"Rain now",
   mapHint:"Tap anywhere on the map and we'll work out the mudflow and wildfire risk right there.",
-  statFires:n=>`fires: ${n.toLocaleString("en-US")}`, statEvents:n=>`events worldwide: ${n} — show all`, statOff:"no connection",
+  statFires:n=>`fires: ${n.toLocaleString("en-US")}`, statEvents:n=>`events worldwide: ${n} — show all`, statOff:"no connection", statZoomIn:"zoom in to see fires",
   calc:"Calculating…", calcErr:"Couldn't get a forecast for this spot.", more:"Full forecast here", ptName:"Point on the map",
   pSel:"Mudflow", pFire:"Wildfire", pWhen:w=>w?` · ${w}`:"", fireDot:(d,frp)=>`Fire · NASA satellite · ${d} · power ${frp} MW`,
   cats:{wildfires:"Wildfire",severeStorms:"Severe storm",volcanoes:"Volcano",floods:"Flood",landslides:"Landslide / mudflow",dustHaze:"Dust storm",drought:"Drought",tempExtremes:"Extreme heat/cold",snow:"Heavy snow"},
@@ -515,7 +515,7 @@ const T = {
   install:"⬇ Скачать приложение", iosHint:"На iPhone: нажмите «Поделиться» <b>⬆</b> внизу Safari, затем «На экран «Домой»». Приложение появится рядом с остальными.",
   hMap:"Что происходит в мире", lyFires:"Пожары со спутника", lyEvents:"Стихийные бедствия", lyRain:"Дождь сейчас",
   mapHint:"Нажмите на любую точку мира — посчитаем риск селя и пожара именно там.",
-  statFires:n=>`пожаров: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`событий в мире: ${n} — показать все`, statOff:"нет связи",
+  statFires:n=>`пожаров: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`событий в мире: ${n} — показать все`, statOff:"нет связи", statZoomIn:"приблизьте карту, чтобы увидеть пожары",
   calc:"Считаем…", calcErr:"Не удалось получить прогноз для этой точки.", more:"Подробный прогноз здесь", ptName:"Точка на карте",
   pSel:"Сель", pFire:"Пожар", pWhen:w=>w?` · ${w}`:"", fireDot:(d,frp)=>`Пожар · спутник NASA · ${d} · мощность ${frp} МВт`,
   cats:{wildfires:"Лесной пожар",severeStorms:"Сильная буря",volcanoes:"Вулкан",floods:"Наводнение",landslides:"Оползень / сель",dustHaze:"Пыльная буря",drought:"Засуха",tempExtremes:"Аномальная жара/холод",snow:"Сильный снегопад"},
@@ -569,7 +569,7 @@ const T = {
   install:"⬇ Қосымшаны жүктеу", iosHint:"iPhone-да: Safari төменіндегі «Бөлісу» <b>⬆</b> батырмасын басып, «На экран «Домой»» (Add to Home Screen) таңдаңыз. Қосымша басқаларының қасында пайда болады.",
   hMap:"Әлемде не болып жатыр", lyFires:"Спутниктен өрттер", lyEvents:"Табиғи апаттар", lyRain:"Қазір жаңбыр",
   mapHint:"Әлемнің кез келген нүктесін басыңыз — дәл сол жердегі сел мен өрт қаупін есептейміз.",
-  statFires:n=>`өрт: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`әлемде ${n} оқиға — бәрін көрсету`, statOff:"байланыс жоқ",
+  statFires:n=>`өрт: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`әлемде ${n} оқиға — бәрін көрсету`, statOff:"байланыс жоқ", statZoomIn:"өрттерді көру үшін картаны жақындатыңыз",
   calc:"Есептеп жатырмыз…", calcErr:"Бұл нүкте үшін болжам алу мүмкін болмады.", more:"Осы жердің толық болжамы", ptName:"Картадағы нүкте",
   pSel:"Сел", pFire:"Өрт", pWhen:w=>w?` · ${w}`:"", fireDot:(d,frp)=>`Өрт · NASA спутнигі · ${d} · қуаты ${frp} МВт`,
   cats:{wildfires:"Орман өрті",severeStorms:"Қатты дауыл",volcanoes:"Жанартау",floods:"Су тасқыны",landslides:"Көшкін / сел",dustHaze:"Шаңды дауыл",drought:"Құрғақшылық",tempExtremes:"Аномалды ыстық/суық",snow:"Қатты қар"},
@@ -869,7 +869,8 @@ const Terrain = (() => {
 const WorldMap = (() => {
   const stub = {focus(){}, mark(){}, relabel(){}};
   if (!window.L) return stub;
-  const map = L.map("map", {worldCopyJump: true, preferCanvas: true, minZoom: 2, zoomSnap: .5}).setView([43.2, 76.9], 4);
+  const map = L.map("map", {worldCopyJump: true, preferCanvas: true, minZoom: 2, zoomSnap: .5,
+    maxBounds: [[-85, -1e4], [85, 1e4]], maxBoundsViscosity: 1}).setView([43.2, 76.9], 4);
   // Бесплатная подложка OpenStreetMap (без ключа), затемнена фильтром под стиль сайта
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     {maxZoom: 19, className: "base-tiles", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · NASA FIRMS · NASA EONET · RainViewer'}).addTo(map);
@@ -882,16 +883,18 @@ const WorldMap = (() => {
 
   function status() {
     const t = L_(), parts = [];
-    if ($("lyFires").checked) parts.push(nFires == null ? "…" : nFires < 0 ? `FIRMS: ${t.statOff}` : t.statFires(nFires));
+    if ($("lyFires").checked) parts.push(nFires === -2 ? t.statZoomIn : nFires == null ? "…" : nFires < 0 ? `FIRMS: ${t.statOff}` : t.statFires(nFires));
     if ($("lyEvents").checked) parts.push(nEvents == null ? "…" : nEvents < 0 ? `EONET: ${t.statOff}` : nEvents ? "__ev" : t.statEvents(0));
     $("mapStatus").innerHTML = parts.map(x => x === "__ev" ? `<a id="evFit">${t.statEvents(nEvents)}</a>` : x).join(" · ");
-    const a = $("evFit"); if (a) a.onclick = () => { const b = L.latLngBounds([]); events.eachLayer(l => b.extend(l.getLatLng ? l.getLatLng() : l.getBounds())); if (b.isValid()) map.fitBounds(b, {padding: [30, 30]}); };
+    const a = $("evFit"); if (a) a.onclick = () => { const b = L.latLngBounds([]); events.eachLayer(l => b.extend(l.getLatLng ? l.getLatLng() : l.getBounds())); if (b.isValid()) map.fitBounds(b, {padding: [30, 30], maxZoom: 6}); };
   }
   // --- пожары NASA FIRMS в видимой области
   let fireTimer = null, fireReq = 0;
   async function loadFires() {
     fires.clearLayers(); if (!$("lyFires").checked || !FIRMS_KEY) { nFires = FIRMS_KEY ? null : -1; return status(); }
     const b = map.getBounds(), id = ++fireReq;
+    // Весь мир сразу — это десятки тысяч точек: телефон тормозит. Показываем пожары с масштаба 3.
+    if (map.getZoom() < 3) { nFires = -2; return status(); }
     const w = Math.max(-180, b.getWest()), e = Math.min(180, b.getEast()), s = Math.max(-90, b.getSouth()), n = Math.min(90, b.getNorth());
     const days = map.getZoom() < 5 ? 1 : 2, box = [w, s, e, n].map(v => v.toFixed(2)).join(",");
     nFires = null; status();
