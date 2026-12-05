@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0b0d10">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <title>Prophecy</title>
 <style>
   :root{
@@ -127,6 +128,36 @@
     .hero-sub{font-size:16px}
     .wrap{padding:0 16px}
   }
+  /* карта мира */
+  .map-sec{margin:34px 0 0}
+  .map-bar{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:14px;color:var(--dim)}
+  .map-bar label{display:flex;gap:7px;align-items:center;cursor:pointer}
+  .map-bar input{accent-color:#e8e6e1}
+  .map-bar i{display:inline-block;width:8px;height:8px;border-radius:50%}
+  .map-status{margin-left:auto;font-size:11px;color:var(--faint)}
+  #map{height:min(62vh,560px);min-height:380px;border:1px solid var(--line);border-radius:6px;background:#0e1114}
+  #map:focus{outline:none}
+  .map-hint{font-size:13px;color:var(--faint);margin-top:8px}
+  .leaflet-container{font-family:inherit;background:#0e1114}
+  .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#11151a;color:var(--ink);border:1px solid var(--line2);box-shadow:none}
+  .leaflet-popup-content-wrapper{border-radius:6px}
+  .leaflet-popup-content{margin:12px 14px;font-size:13px;line-height:1.5;min-width:200px}
+  .leaflet-popup-content b{font-size:14px}
+  .leaflet-popup-content a{color:#9ecbff}
+  .leaflet-popup-close-button{color:var(--dim)!important}
+  .leaflet-bar a{background:#11151a;color:var(--ink);border-color:var(--line2)}
+  .leaflet-bar a:hover{background:#1b2028}
+  .leaflet-control-attribution{background:rgba(11,13,16,.7)!important;color:var(--faint)!important;font-size:10px}
+  .leaflet-control-attribution a{color:var(--dim)!important}
+  .pp .row{display:flex;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding:6px 0}
+  .pp .row:first-of-type{margin-top:8px}
+  .pp .k{color:var(--dim)}
+  .pp .src{font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:4px}
+  .pp button{margin-top:10px;width:100%;background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+  .ev{width:14px;height:14px;position:relative}
+  .ev::before,.ev::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--c)}
+  .ev::after{inset:0;background:none;border:1.5px solid var(--c);animation:evp 2.4s ease-out infinite}
+  @keyframes evp{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.4);opacity:0}}
   .reveal{opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s}
   .reveal.in{opacity:1;transform:none}
   .loading .big{opacity:.4}
@@ -162,6 +193,17 @@
 
 <div class="wrap">
   <div id="banner" class="banner"></div>
+  <section class="map-sec">
+    <h2 data-i="hMap"></h2>
+    <div class="map-bar">
+      <label><input type="checkbox" id="lyFires" checked><i style="background:#f0883e"></i><span data-i="lyFires"></span></label>
+      <label><input type="checkbox" id="lyEvents" checked><i style="background:#e8e6e1"></i><span data-i="lyEvents"></span></label>
+      <label><input type="checkbox" id="lyRain"><i style="background:#4c8dff"></i><span data-i="lyRain"></span></label>
+      <span class="map-status" id="mapStatus"></span>
+    </div>
+    <div id="map"></div>
+    <div class="map-hint" data-i="mapHint"></div>
+  </section>
   <main>
     <div>
       <div id="locCard" class="loc"></div>
@@ -223,6 +265,7 @@
   <footer data-i="footer"></footer>
 </div>
 
+<script src="vendor/leaflet/leaflet.js"></script>
 <script>
 // ================================================================ НАСТРОЙКИ
 // Ключ NASA FIRMS (бесплатно: firms.modaps.eosdis.nasa.gov/api/map_key). Пусто = спутниковые очаги не показываются.
@@ -286,6 +329,17 @@ const T = {
   aOk:p=>`${p}: всё спокойно.`, sms:"МЧС: Возможен сель. Не подходите к рекам. 112",
   fTitle:lv=>`Пожар: ${lv}`, fBody:p=>`${p}. Жарко, сухо, ветрено. Не разводите огонь. Увидели дым — 112.`,
   locale:"ru-RU",
+  hMap:"Что происходит в мире", lyFires:"Пожары со спутника (сутки)", lyEvents:"Стихийные бедствия", lyRain:"Дождь сейчас",
+  mapHint:"Нажмите на любую точку мира — посчитаем риск селя и пожара именно там.",
+  statFires:n=>`пожаров: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`событий: ${n}`, statOff:"нет связи",
+  calc:"Считаем…", calcErr:"Не удалось получить прогноз для этой точки.", more:"Подробный прогноз здесь", ptName:"Точка на карте",
+  pSel:"Сель", pFire:"Пожар", pWhen:w=>w?` · ${w}`:"", fireDot:(d,frp)=>`Пожар · спутник NASA · ${d} · мощность ${frp} МВт`,
+  cats:{wildfires:"Лесной пожар",severeStorms:"Сильная буря",volcanoes:"Вулкан",floods:"Наводнение",landslides:"Оползень / сель",dustHaze:"Пыльная буря",drought:"Засуха",tempExtremes:"Аномальная жара/холод",snow:"Сильный снегопад"},
+  since:d=>`с ${d}`, source:"источник",
+  elevLine:(e,r)=>`Высота ${e} м · перепад высот рядом ${r} м`,
+  flatMsg:"Здесь равнина — селей не бывает. Показываем пожар и погоду.",
+  hillMsg:"Холмы — сель возможен у рек и оврагов при сильном дожде.",
+  mountMsg:"Рядом горы — при сильном дожде и жаре возможны сели.",
   advice:{
    sel:[["Всё спокойно.","Перед походом в горы загляните сюда."],
         ["Следите за прогнозом.","Не ставьте палатки у рек.","Узнайте, как быстро подняться повыше."],
@@ -326,6 +380,17 @@ const T = {
   aOk:p=>`${p}: бәрі тыныш.`, sms:"ТЖМ: Сел болуы мүмкін. Өзенге жақындамаңыз. 112",
   fTitle:lv=>`Өрт: ${lv}`, fBody:p=>`${p}. Ыстық, құрғақ, желді. От жақпаңыз. Түтін көрсеңіз — 112.`,
   locale:"kk-KZ",
+  hMap:"Әлемде не болып жатыр", lyFires:"Спутниктен өрттер (тәулік)", lyEvents:"Табиғи апаттар", lyRain:"Қазір жаңбыр",
+  mapHint:"Әлемнің кез келген нүктесін басыңыз — дәл сол жердегі сел мен өрт қаупін есептейміз.",
+  statFires:n=>`өрт: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`оқиға: ${n}`, statOff:"байланыс жоқ",
+  calc:"Есептеп жатырмыз…", calcErr:"Бұл нүкте үшін болжам алу мүмкін болмады.", more:"Осы жердің толық болжамы", ptName:"Картадағы нүкте",
+  pSel:"Сел", pFire:"Өрт", pWhen:w=>w?` · ${w}`:"", fireDot:(d,frp)=>`Өрт · NASA спутнигі · ${d} · қуаты ${frp} МВт`,
+  cats:{wildfires:"Орман өрті",severeStorms:"Қатты дауыл",volcanoes:"Жанартау",floods:"Су тасқыны",landslides:"Көшкін / сел",dustHaze:"Шаңды дауыл",drought:"Құрғақшылық",tempExtremes:"Аномалды ыстық/суық",snow:"Қатты қар"},
+  since:d=>`${d} бастап`, source:"дереккөз",
+  elevLine:(e,r)=>`Биіктік ${e} м · маңайдағы биіктік айырмасы ${r} м`,
+  flatMsg:"Мұнда жазық — сел болмайды. Өрт пен ауа райын көрсетеміз.",
+  hillMsg:"Төбелер — қатты жаңбырда өзен мен сай бойында сел болуы мүмкін.",
+  mountMsg:"Жақын жерде тау бар — қатты жаңбыр мен ыстықта сел болуы мүмкін.",
   advice:{
    sel:[["Бәрі тыныш.","Тауға шықпас бұрын осында қараңыз."],
         ["Болжамды қадағалаңыз.","Өзен жағасына шатыр тікпеңіз.","Биікке тез шығатын жолды біліп алыңыз."],
@@ -341,8 +406,8 @@ const T = {
 // ================================================================ состояние
 let state = {place: PLACES[0], mode: "live", lang: "ru", result: null, firms: null, me: null,
              alerts: localStorage.getItem("alerts") === "on"};
-const L = () => T[state.lang];
-const pname = p => p.id === "me" ? (p.addr || T[state.lang].myPlace) : p[state.lang].name;
+const L_ = () => T[state.lang];
+const pname = p => p.id === "me" || p.id === "pt" ? (p.addr || (p.id === "me" ? T[state.lang].myPlace : `${p.lat.toFixed(2)}, ${p.lon.toFixed(2)}`)) : p[state.lang].name;
 
 const $ = id => document.getElementById(id);
 const clamp01 = x => Math.max(0, Math.min(1, x));
@@ -440,7 +505,7 @@ async function loadLive(p) {
       ensModel = model; break;
     } catch (_) {}
   }
-  return analyse(h, ens, {kind:"live", ensModel}, p.far ? 0 : 1);
+  return analyse(h, ens, {kind:"live", ensModel}, p.selScale ?? 1);
 }
 // NASA FIRMS: спутниковые очаги пожаров в радиусе 100 км за 5 дней
 async function loadFirms(p) {
@@ -583,9 +648,130 @@ const Terrain = (() => {
   return { set(o) { if (o.risk != null) risk = o.risk; if (o.color) color = o.color; marker = o.marker || null; label = o.label || ""; if (reduce) draw(performance.now()); else start(); } };
 })();
 
+// ================================================================ карта мира
+const WorldMap = (() => {
+  const stub = {focus(){}, mark(){}, relabel(){}};
+  if (!window.L) return stub;
+  const map = L.map("map", {worldCopyJump: true, preferCanvas: true, minZoom: 2, zoomSnap: .5}).setView([43.2, 76.9], 4);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    {subdomains: "abcd", maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a> · NASA FIRMS · NASA EONET · RainViewer'}).addTo(map);
+  const fires = L.layerGroup().addTo(map), events = L.layerGroup().addTo(map);
+  let rain = null, nFires = null, nEvents = null, eventData = null;
+  const here = L.circleMarker([0, 0], {radius: 7, color: "#e8e6e1", weight: 2, fillOpacity: 0}).addTo(map);
+  const CAT_COLOR = {wildfires:"#f0883e", severeStorms:"#58a6ff", volcanoes:"#f85149", floods:"#4c8dff", landslides:"#d29922",
+                     dustHaze:"#c9a76b", drought:"#bb8009", tempExtremes:"#ff7b72", snow:"#c9d1d9"};
+
+  function status() {
+    const t = L_(), parts = [];
+    if ($("lyFires").checked) parts.push(nFires == null ? "…" : nFires < 0 ? `FIRMS: ${t.statOff}` : t.statFires(nFires));
+    if ($("lyEvents").checked) parts.push(nEvents == null ? "…" : nEvents < 0 ? `EONET: ${t.statOff}` : t.statEvents(nEvents));
+    $("mapStatus").textContent = parts.join(" · ");
+  }
+  // --- пожары NASA FIRMS в видимой области
+  let fireTimer = null, fireReq = 0;
+  async function loadFires() {
+    fires.clearLayers(); if (!$("lyFires").checked || !FIRMS_KEY) { nFires = FIRMS_KEY ? null : -1; return status(); }
+    const b = map.getBounds(), id = ++fireReq;
+    const w = Math.max(-180, b.getWest()), e = Math.min(180, b.getEast()), s = Math.max(-90, b.getSouth()), n = Math.min(90, b.getNorth());
+    const src = map.getZoom() < 5 ? "MODIS_NRT" : "VIIRS_SNPP_NRT";
+    nFires = null; status();
+    try {
+      const r = await fetch(`https://firms.modaps.eosdis.nasa.gov/api/area/csv/${FIRMS_KEY}/${src}/${[w, s, e, n].map(v => v.toFixed(2)).join(",")}/1`);
+      if (!r.ok) throw 0;
+      const rows = (await r.text()).trim().split("\n"), head = rows.shift().split(",");
+      const ia = head.indexOf("latitude"), io = head.indexOf("longitude"), ifr = head.indexOf("frp"), id8 = head.indexOf("acq_date");
+      if (ia < 0) throw 0;
+      if (id !== fireReq) return;
+      const step = Math.max(1, Math.ceil(rows.length / 15000));
+      for (let k = 0; k < rows.length; k += step) {
+        const c = rows[k].split(","), frp = +c[ifr] || 0;
+        L.circleMarker([+c[ia], +c[io]], {radius: Math.min(7, 2 + Math.sqrt(frp) / 3), stroke: false, fillColor: "#f0883e", fillOpacity: .75})
+          .bindPopup(() => L_().fireDot(c[id8], frp.toFixed(0))).addTo(fires);
+      }
+      nFires = rows.length;
+    } catch (_) { if (id === fireReq) nFires = -1; }
+    status();
+  }
+  // --- стихийные бедствия NASA EONET (без землетрясений)
+  async function loadEvents() {
+    events.clearLayers(); if (!$("lyEvents").checked) { nEvents = null; return status(); }
+    try {
+      if (!eventData) {
+        const j = await fetchJSON("https://eonet.gsfc.nasa.gov/api/v3/events/geojson?status=open&days=45");
+        const latest = new Map();
+        for (const f of j.features || []) {
+          const cat = (f.properties.categories || [])[0]?.id;
+          if (!CAT_COLOR[cat] || !f.geometry) continue;
+          const prev = latest.get(f.properties.id);
+          if (!prev || f.properties.date > prev.properties.date) latest.set(f.properties.id, f);
+        }
+        eventData = [...latest.values()];
+      }
+      drawEvents(); nEvents = eventData.length;
+    } catch (_) { nEvents = -1; }
+    status();
+  }
+  function drawEvents() {
+    events.clearLayers(); if (!eventData) return;
+    const t = L_();
+    for (const f of eventData) {
+      const pr = f.properties, cat = pr.categories[0].id, col = CAT_COLOR[cat];
+      const html = `<div class="pp"><b>${pr.title}</b><div class="row"><span class="k">${t.cats[cat]}</span><span>${t.since(fmtDay(Date.parse(pr.date)))}</span></div>` +
+        (pr.sources && pr.sources[0] ? `<div class="src">${t.source}: <a href="${pr.sources[0].url}" target="_blank" rel="noopener">${pr.sources[0].id}</a> · NASA EONET</div>` : "") + `</div>`;
+      const g = f.geometry;
+      if (g.type === "Point") {
+        L.marker([g.coordinates[1], g.coordinates[0]], {icon: L.divIcon({className: "", html: `<div class="ev" style="--c:${col}"></div>`, iconSize: [14, 14]})}).bindPopup(html).addTo(events);
+      } else if (g.type === "Polygon") {
+        L.polygon(g.coordinates[0].map(([x, y]) => [y, x]), {color: col, weight: 1.5, fillOpacity: .15}).bindPopup(html).addTo(events);
+      }
+    }
+  }
+  // --- радар дождя RainViewer
+  async function toggleRain() {
+    if (rain) { map.removeLayer(rain); rain = null; }
+    if (!$("lyRain").checked) return;
+    try {
+      const j = await fetchJSON("https://api.rainviewer.com/public/weather-maps.json");
+      const fr = j.radar.past[j.radar.past.length - 1];
+      rain = L.tileLayer(`${j.host}${fr.path}/256/{z}/{x}/{y}/2/1_1.png`, {opacity: .65, maxNativeZoom: 7, maxZoom: 18, zIndex: 5}).addTo(map);
+    } catch (_) {}
+  }
+  // --- клик по карте: прогноз для любой точки
+  map.on("click", async e => {
+    const lat = +e.latlng.lat.toFixed(4), lon = +(((e.latlng.lng + 540) % 360) - 180).toFixed(4), t = L_();
+    const pop = L.popup().setLatLng(e.latlng).setContent(`<div class="pp">${t.calc}</div>`).openOn(map);
+    try {
+      const pt = await addRelief(makePoint("pt", lat, lon, null));
+      const [res, addr] = await Promise.all([loadLive(pt), reverseName(lat, lon)]);
+      pt.addr = addr;
+      const sl = level(res.maxSel), fl = level(res.maxFire.score), lg = state.lang;
+      pop.setContent(`<div class="pp"><b>${pname(pt)}</b>` +
+        `<div class="row"><span class="k">${t.pSel}</span><span style="color:${sl.color}">${sl[lg]}${t.pWhen(whenText(res))}</span></div>` +
+        `<div class="row"><span class="k">${t.pFire}</span><span style="color:${fl.color}">${fl[lg]}</span></div>` +
+        (pt.elev != null ? `<div class="src">${t.elevLine(pt.elev, pt.relief)}</div>` : "") +
+        `<button id="ppGo">${t.more}</button></div>`);
+      document.getElementById("ppGo").onclick = () => {
+        state.pt = pt; state.place = pt; state.mode = "live";
+        document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x.dataset.mode === "live"));
+        state.result = res; state.firms = null; map.closePopup(); render(); checkAlerts();
+        loadFirms(pt).then(f => { state.firms = f; if (state.place === pt) render(); });
+        scrollTo({top: 0, behavior: "smooth"});
+      };
+    } catch (_) { pop.setContent(`<div class="pp">${t.calcErr}</div>`); }
+  });
+  map.on("moveend", () => { clearTimeout(fireTimer); fireTimer = setTimeout(loadFires, 600); });
+  $("lyFires").onchange = loadFires; $("lyEvents").onchange = loadEvents; $("lyRain").onchange = toggleRain;
+  loadFires(); loadEvents();
+  return {
+    focus(p) { if (p) map.flyTo([p.lat, p.lon], Math.max(map.getZoom(), 7), {duration: 1.2}); },
+    mark(p) { if (p) here.setLatLng([p.lat, p.lon]); },
+    relabel() { drawEvents(); status(); },
+  };
+})();
+
 // ================================================================ график
 function renderChart(res) {
-  const t = L(), svg = $("chart"), W = 820, H = 250, Lm = 34, R = 34, Tm = 12, B = 34;
+  const t = L_(), svg = $("chart"), W = 820, H = 250, Lm = 34, R = 34, Tm = 12, B = 34;
   const from = Math.max(0, res.nowIdx - 48), to = res.end, n = to - from + 1;
   const x = i => Lm + (i - from) / Math.max(1, n - 1) * (W - Lm - R);
   const ys = s => Tm + (1 - s / 100) * (H - Tm - B);
@@ -615,7 +801,7 @@ function renderChart(res) {
 
 // ================================================================ отрисовка
 function whenText(res) {
-  const t = L();
+  const t = L_();
   if (res.sel[res.nowIdx] >= HIGH) return t.dangerNow;
   if (res.firstHigh < 0) return null;
   let range = `${res.firstHigh - res.nowIdx}`;
@@ -623,11 +809,11 @@ function whenText(res) {
   return t.inH(range);
 }
 function applyStatic() {
-  const t = L();
+  const t = L_();
   document.documentElement.lang = state.lang === "kz" ? "kk" : "ru";
   document.querySelectorAll("[data-i]").forEach(el => el.innerHTML = t[el.dataset.i]);
   const sel = $("place"), v = state.place.id;
-  sel.innerHTML = (state.me ? [state.me] : []).concat(PLACES).map(p => `<option value="${p.id}">${p.id === "me" ? "📍 " + t.myPlace : pname(p)}</option>`).join("");
+  sel.innerHTML = [state.me, state.pt].filter(Boolean).concat(PLACES).map(p => `<option value="${p.id}">${p.id === "me" ? "📍 " + t.myPlace : p.id === "pt" ? "📌 " + t.ptName : pname(p)}</option>`).join("");
   sel.value = v;
   renderAlertsBtn();
 }
@@ -638,7 +824,7 @@ let lastSig = "";
 function render() {
   applyStatic();
   const res = state.result; if (!res) return;
-  const t = L(), lg = state.lang, p = state.place;
+  const t = L_(), lg = state.lang, p = state.place;
   const peak = level(res.maxSel), cur = level(res.sel[res.nowIdx]);
 
   // баннер
@@ -653,14 +839,21 @@ function render() {
   $("heroSub").innerHTML = (w ? t.heroWhen(w) : t.heroCalm) + (res.prob != null && w ? t.heroProb(res.prob) : "");
   [...$("scale").children].forEach((d, i) => d.classList.toggle("on", i <= lvlIdx(res.maxSel)));
   $("coords").innerHTML = `${p.lat.toFixed(3)}° N &nbsp;${p.lon.toFixed(3)}° E<br>${res.source.kind === "sim" ? t.sim.toUpperCase() : (res.source.ensModel || "").toUpperCase().replace("_", " ")}${res.members ? " × " + res.members : ""}`;
+  WorldMap.mark(p);
   Terrain.set({risk: res.maxSel, color: peak.color, marker: {lat: p.lat, lon: p.lon}, label: pname(p).split(",")[0]});
 
   // моё место
   const lc = $("locCard");
-  if (p.id === "me") {
+  if (p.id === "me" || p.id === "pt") {
+    const inZone = p.zoneKm <= FAR_KM;
+    const msg = inZone ? (p.zoneKm < NEAR_KM ? t.nearMsg : t.midMsg)
+              : p.selScale === 0 ? t.flatMsg : p.selScale < 1 ? t.hillMsg : t.mountMsg;
     lc.className = "loc show";
-    lc.style.borderLeftColor = p.far ? "var(--low)" : p.zoneKm < NEAR_KM ? "var(--high)" : "var(--ink)";
-    lc.innerHTML = `<div class="addr">${t.youAre(pname(p))}</div><div class="dist">${t.nearest(p.zone[lg], p.zoneKm)}</div><div class="msg">${p.far ? t.farMsg : p.zoneKm < NEAR_KM ? t.nearMsg : t.midMsg}</div>`;
+    lc.style.borderLeftColor = p.selScale === 0 ? "var(--low)" : inZone && p.zoneKm < NEAR_KM ? "var(--high)" : "var(--ink)";
+    lc.innerHTML = `<div class="addr">${p.id === "me" ? t.youAre(pname(p)) : "📌 <b>" + pname(p) + "</b>"}</div>` +
+      (inZone ? `<div class="dist">${t.nearest(p.zone[lg], p.zoneKm)}</div>` : "") +
+      (p.elev != null ? `<div class="dist">${t.elevLine(p.elev, p.relief)}</div>` : "") +
+      `<div class="msg">${msg}</div>`;
   } else lc.className = "loc";
 
   // плитки
@@ -695,12 +888,12 @@ function render() {
 }
 
 function alertContent() {
-  const res = state.result, t = L(), p = pname(state.place), lv = level(res.maxSel);
+  const res = state.result, t = L_(), p = pname(state.place), lv = level(res.maxSel);
   if (res.maxSel < HIGH) return {title: "Prophecy", body: t.aOk(p), danger: false};
   return {title: t.aTitle(lv[state.lang]), body: t.aBody(p, whenText(res), res.prob != null ? `${res.prob}%` : t.na), danger: true, sms: t.sms, color: lv.color};
 }
 function renderPhone(animate = true) {
-  const now = new Date(), t = L();
+  const now = new Date(), t = L_();
   $("pClock").textContent = hhmm(now);
   $("pDate").textContent = fmtLongDate(now);
   $("nApp").textContent = t.app;
@@ -728,12 +921,12 @@ async function browserNotify() {
   if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
   if (!(await showNotify(a.title, a.body, "test"))) alert(a.title + "\n\n" + a.body);
 }
-function renderAlertsBtn() { const b = $("btnAlerts"); b.textContent = state.alerts ? L().alertsOn : L().alertsOff; b.classList.toggle("on", state.alerts); }
+function renderAlertsBtn() { const b = $("btnAlerts"); b.textContent = state.alerts ? L_().alertsOn : L_().alertsOff; b.classList.toggle("on", state.alerts); }
 async function toggleAlerts() {
   if (!state.alerts) {
-    if (!("Notification" in window)) { alert(L().alertsDenied); return; }
+    if (!("Notification" in window)) { alert(L_().alertsDenied); return; }
     const perm = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
-    if (perm !== "granted") { alert(L().alertsDenied); return; }
+    if (perm !== "granted") { alert(L_().alertsDenied); return; }
     state.alerts = true; localStorage.removeItem("lastSel"); localStorage.removeItem("lastFire");
   } else state.alerts = false;
   localStorage.setItem("alerts", state.alerts ? "on" : "off");
@@ -742,7 +935,7 @@ async function toggleAlerts() {
 // Уведомление только когда опасность впервые выросла до «Опасно» (без повторов)
 function checkAlerts() {
   const res = state.result; if (!state.alerts || !res) return;
-  const t = L(), p = pname(state.place);
+  const t = L_(), p = pname(state.place);
   const selKey = res.maxSel >= HIGH ? `${state.place.id}:${lvlIdx(res.maxSel)}` : "";
   if (selKey && localStorage.getItem("lastSel") !== selKey) { const a = alertContent(); showNotify(a.title, a.body, "sel"); }
   localStorage.setItem("lastSel", selKey);
@@ -752,10 +945,22 @@ function checkAlerts() {
 }
 
 // ================================================================ где я
-function makeMe(lat, lon, addr) {
+function makePoint(id, lat, lon, addr) {
   let zone = ZONES[0], km = Infinity;
   for (const z of ZONES) { const d = kmBetween(lat, lon, z.lat, z.lon); if (d < km) { km = d; zone = z; } }
-  return {id: "me", lat, lon, addr, zone, zoneKm: Math.round(km), far: km > FAR_KM};
+  return {id, lat, lon, addr, zone, zoneKm: Math.round(km), selScale: km <= FAR_KM ? 1 : 0.6, elev: null, relief: null};
+}
+const makeMe = (lat, lon, addr) => makePoint("me", lat, lon, addr);
+// Сель бывает только там, где есть перепад высот: смотрим рельеф вокруг точки (5 точек ~5 км)
+async function addRelief(p) {
+  try {
+    const la = [p.lat, p.lat + .045, p.lat - .045, p.lat, p.lat].map(v => v.toFixed(4)).join(",");
+    const lo = [p.lon, p.lon, p.lon, p.lon + .06, p.lon - .06].map(v => v.toFixed(4)).join(",");
+    const e = (await fetchJSON(`https://api.open-meteo.com/v1/elevation?latitude=${la}&longitude=${lo}`)).elevation;
+    p.elev = Math.round(e[0]); p.relief = Math.round(Math.max(...e) - Math.min(...e));
+    if (p.zoneKm > FAR_KM) p.selScale = p.relief < 120 ? 0 : p.relief < 500 ? 0.6 : 1;
+  } catch (_) {}
+  return p;
 }
 async function reverseName(lat, lon) {
   try {
@@ -765,14 +970,14 @@ async function reverseName(lat, lon) {
   } catch (_) { return null; }
 }
 function locate() {
-  const t = L(), b = $("banner");
+  const t = L_(), b = $("banner");
   if (!navigator.geolocation) { b.className = "banner show err"; b.textContent = t.geoErr; return; }
   b.className = "banner show"; b.textContent = t.locating;
   navigator.geolocation.getCurrentPosition(async pos => {
     const lat = +pos.coords.latitude.toFixed(4), lon = +pos.coords.longitude.toFixed(4);
-    const me = makeMe(lat, lon, null);
+    const me = await addRelief(makeMe(lat, lon, null));
     state.me = me; state.place = me; localStorage.setItem("me", JSON.stringify({lat, lon}));
-    load();
+    WorldMap.focus(me); load();
     me.addr = await reverseName(lat, lon);
     localStorage.setItem("me", JSON.stringify({lat, lon, addr: me.addr}));
     if (state.place === me) render();
@@ -795,7 +1000,7 @@ async function load() {
 }
 
 // ================================================================ интерфейс
-$("place").onchange = e => { state.place = e.target.value === "me" ? state.me : PLACES.find(p => p.id === e.target.value); load(); };
+$("place").onchange = e => { const v = e.target.value; state.place = v === "me" ? state.me : v === "pt" ? state.pt : PLACES.find(p => p.id === v); WorldMap.focus(state.place); load(); };
 $("btnLocate").onclick = locate;
 $("btnAlerts").onclick = toggleAlerts;
 $("btnNotify").onclick = browserNotify;
@@ -803,7 +1008,7 @@ document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b)); state.mode = b.dataset.mode; load();
 });
 document.querySelectorAll("#lang button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#lang button").forEach(x => x.classList.toggle("on", x === b)); state.lang = b.dataset.lang; lastSig = ""; render();
+  document.querySelectorAll("#lang button").forEach(x => x.classList.toggle("on", x === b)); state.lang = b.dataset.lang; lastSig = ""; render(); WorldMap.relabel();
 });
 setInterval(() => { $("pClock").textContent = hhmm(new Date()); }, 30000);
 setInterval(() => { if (state.alerts && state.mode === "live") load(); }, 15 * 60 * 1000);
@@ -811,7 +1016,7 @@ setInterval(() => { if (state.alerts && state.mode === "live") load(); }, 15 * 6
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold: .12});
 document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
-try { const m = JSON.parse(localStorage.getItem("me")); if (m) { state.me = makeMe(m.lat, m.lon, m.addr); state.place = state.me; } } catch (_) {}
+try { const m = JSON.parse(localStorage.getItem("me")); if (m) { state.me = makeMe(m.lat, m.lon, m.addr); state.place = state.me; addRelief(state.me).then(() => state.place === state.me && render()); } } catch (_) {}
 applyStatic();
 load();
 </script>
