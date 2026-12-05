@@ -151,6 +151,16 @@
   .loc .dist{color:var(--dim);font-size:16px;margin-top:4px}
   .loc .msg{margin-top:10px;font-size:17px}
 
+  .fc{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:6px}
+  .fc>div{padding:16px 18px;border-right:1px solid var(--line)}
+  .fc>div:last-child{border-right:0}
+  @media (max-width:640px){.fc{grid-template-columns:1fr} .fc>div{border-right:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;column-gap:12px} .fc>div:last-child{border-bottom:0}}
+  .fc .d{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+  .fc .w{font-size:30px;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+  .fc .w small{font-size:18px;color:var(--dim)}
+  .fc .m{font-size:15px;color:var(--dim)}
+  .fc .r{font-size:16px;margin-top:6px}
+  .fc .r span{color:var(--faint)}
   .tiles{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:6px}
   @media (max-width:640px){.tiles{grid-template-columns:1fr}}
   .tile{padding:18px;border-right:1px solid var(--line)}
@@ -306,6 +316,11 @@
       <div id="locCard" class="loc"></div>
 
       <section class="reveal">
+        <h2 data-i="hFc"></h2>
+        <div class="fc" id="fc"></div>
+      </section>
+
+      <section class="reveal">
         <h2 data-i="hSel"></h2>
         <div class="tiles">
           <div class="tile"><div class="lbl" data-i="kNow"></div><div class="val" id="kNow">—</div><div class="hint" id="kNowHint"></div></div>
@@ -408,7 +423,7 @@ function fireEff(res, fm) {
 const T = {
  en: {
   tagline:"mudflows and wildfires, early", live:"Now", sim:"Example", locate:"Where am I?", myPlace:"My place",
-  hSel:"Mudflow", hWhy:"Why", hTodo:"What to do", hFire:"Wildfire",
+  hFc:"3-day forecast", today:"Today", tomorrow:"Tomorrow", fcRain:"rain", fcWind:"wind", hSel:"Mudflow", hWhy:"Why", hTodo:"What to do", hFire:"Wildfire",
   kNow:"Now", kWhen:"Dangerous when", kProb:"Confidence",
   eyebrow:p=>`Mudflow · ${p}`,
   heroWhen:w=>`Dangerous <b>${w}</b>`, heroCalm:"Next 3 days: calm", gotIt:"Got it", heroFlat:"Flat land: no mudflows here", eyebrowFire:p=>`Wildfire · ${p}`, heroFireNear:(n,d)=>`Satellite sees <b>${n}</b> fires, nearest <b>${d} km</b> away`, heroFireWx:"Hot, dry and windy: fire spreads easily", fBodyNear:(p,n,d)=>`${p}. Satellite: ${n} fires, nearest ${d} km away. Keep away from smoke and be ready to leave. Call 112.`, heroProb:p=>` · confidence <b>${p}%</b>`,
@@ -462,7 +477,7 @@ const T = {
  },
  ru: {
   tagline:"сели и пожары — заранее", live:"Сейчас", sim:"Пример", locate:"Где я?", myPlace:"Моё место",
-  hSel:"Сель", hWhy:"Почему", hTodo:"Что делать", hFire:"Пожар",
+  hFc:"Прогноз на 3 дня", today:"Сегодня", tomorrow:"Завтра", fcRain:"дождь", fcWind:"ветер", hSel:"Сель", hWhy:"Почему", hTodo:"Что делать", hFire:"Пожар",
   kNow:"Сейчас", kWhen:"Когда опасно", kProb:"Точность",
   eyebrow:p=>`Сель · ${p}`,
   heroWhen:w=>`Опасно <b>${w}</b>`, heroCalm:"Ближайшие 3 дня — спокойно", gotIt:"Понятно", heroFlat:"Равнина: селей здесь не бывает", eyebrowFire:p=>`Пожар · ${p}`, heroFireNear:(n,d)=>`Спутник видит <b>${n}</b> очагов, ближайший в <b>${d} км</b>`, heroFireWx:"Жарко, сухо и ветрено: огонь легко разгорится", fBodyNear:(p,n,d)=>`${p}. Спутник: ${n} очагов, ближайший в ${d} км. Держитесь подальше от дыма и будьте готовы уехать. 112.`, heroProb:p=>` · точность <b>${p}%</b>`,
@@ -516,7 +531,7 @@ const T = {
  },
  kz: {
   tagline:"сел мен өрт — алдын ала", live:"Қазір", sim:"Мысал", locate:"Мен қайдамын?", myPlace:"Менің орным",
-  hSel:"Сел", hWhy:"Неге", hTodo:"Не істеу керек", hFire:"Өрт",
+  hFc:"3 күндік болжам", today:"Бүгін", tomorrow:"Ертең", fcRain:"жаңбыр", fcWind:"жел", hSel:"Сел", hWhy:"Неге", hTodo:"Не істеу керек", hFire:"Өрт",
   kNow:"Қазір", kWhen:"Қашан қауіпті", kProb:"Дәлдік",
   eyebrow:p=>`Сел · ${p}`,
   heroWhen:w=>`Қауіп <b>${w}</b>`, heroCalm:"Алдағы 3 күн — тыныш", gotIt:"Түсінікті", heroFlat:"Жазық жер: мұнда сел болмайды", eyebrowFire:p=>`Өрт · ${p}`, heroFireNear:(n,d)=>`Спутник <b>${n}</b> ошақ көрді, ең жақыны <b>${d} км</b>`, heroFireWx:"Ыстық, құрғақ, желді: өрт оңай тұтанады", fBodyNear:(p,n,d)=>`${p}. Спутник: ${n} ошақ, ең жақыны ${d} км. Түтіннен аулақ болыңыз, кетуге дайын болыңыз. 112.`, heroProb:p=>` · дәлдік <b>${p}%</b>`,
@@ -1063,6 +1078,7 @@ function render() {
   $("kProb").textContent = res.prob != null ? `${res.prob}%` : t.na;
   $("kProbHint").textContent = res.prob != null ? t.probHint(Math.round(res.prob * res.members / 100), res.members) : t.noEns;
 
+  renderForecast(res, fe);
   renderChart(res);
   const f = res.factors;
   $("selWhy").innerHTML = cells([
@@ -1086,6 +1102,28 @@ function render() {
   renderPhone(sig !== lastSig); lastSig = sig;
 }
 
+// Прогноз по дням: погода + уровень селя и пожара на каждый день
+function renderForecast(res, fe) {
+  const t = L_(), lg = state.lang, h = res.h, days = [];
+  for (let i = res.nowIdx; i < h.t.length && i <= res.nowIdx + 72; i++) {
+    const key = new Date(h.t[i]).toDateString();
+    let d = days[days.length - 1];
+    if (!d || d.key !== key) { if (days.length === 3) break; d = {key, t: h.t[i], tmax: -99, tmin: 99, p: 0, w: 0, sel: 0, fire: 0}; days.push(d); }
+    if (h.T[i] != null) { d.tmax = Math.max(d.tmax, h.T[i]); d.tmin = Math.min(d.tmin, h.T[i]); }
+    d.p += h.P[i] || 0; d.w = Math.max(d.w, h.W[i] || 0);
+    d.sel = Math.max(d.sel, res.sel[i]); d.fire = Math.max(d.fire, res.fire[i].score);
+  }
+  if (days[0] && fe) days[0].fire = Math.max(days[0].fire, fe.score);
+  const icon = d => d.p >= 1 && d.tmax < 1 ? "🌨️" : d.p >= 10 ? "🌧️" : d.p >= 1 ? "🌦️" : "☀️";
+  $("fc").innerHTML = days.map((d, k) => {
+    const sl = level(d.sel), fl = level(d.fire);
+    return `<div><div><div class="d">${k === 0 ? t.today : k === 1 ? t.tomorrow : fmtDay(d.t)}</div>` +
+      `<div class="w">${icon(d)} ${d.tmax > -99 ? Math.round(d.tmax) + "°" : "—"} <small>${d.tmin < 99 ? Math.round(d.tmin) + "°" : ""}</small></div>` +
+      `<div class="m">${t.fcRain}&nbsp;${d.p.toFixed(1)}&nbsp;${t.mm} · <span style="white-space:nowrap">${t.fcWind} ${Math.round(d.w)} ${t.kmh}</span></div></div>` +
+      `<div><div class="r"><span>${t.hSel}:</span> <b style="color:${sl.color}">${sl[lg]}</b></div>` +
+      `<div class="r"><span>${t.hFire}:</span> <b style="color:${fl.color}">${fl[lg]}</b></div></div></div>`;
+  }).join("");
+}
 function alertContent() {
   const res = state.result, t = L_(), p = pname(state.place), lv = level(res.maxSel);
   if (res.maxSel < HIGH) return {title: "Prophecy", body: t.aOk(p), danger: false};
