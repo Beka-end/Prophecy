@@ -33,6 +33,11 @@
   .seg button{border:0;border-radius:0;padding:7px 11px;color:var(--dim)}
   .seg button.on{background:var(--ink);color:var(--bg)}
   #btnLocate{border-color:var(--ink)}
+  #btnInstall{background:var(--ink)!important;color:var(--bg);border-color:var(--ink);font-weight:600}
+  #btnInstall[hidden]{display:none}
+  .ios-tip{position:fixed;left:16px;right:16px;bottom:20px;z-index:1000;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:14px 40px 14px 16px;font-size:15px;line-height:1.5;display:none}
+  .ios-tip.show{display:block}
+  .ios-tip button{position:absolute;top:8px;right:8px;border:0;font-size:18px;padding:4px 8px}
 
   /* ---------- hero с 3D */
   .hero{position:relative;height:min(62vh,600px);min-height:420px;overflow:hidden;border-bottom:1px solid var(--line)}
@@ -122,6 +127,7 @@
     .brand small{display:none}
     .controls{width:100%}
     #place{flex:1;min-width:0}
+    #btnInstall{flex-basis:100%}
     .coords,.scale{display:none}
     .hero{height:520px}
     .hero-info{left:16px;right:16px;bottom:22px}
@@ -177,6 +183,7 @@
       Prophecy <small data-i="tagline"></small>
     </div>
     <div class="controls">
+      <button id="btnInstall" data-i="install" hidden></button>
       <button id="btnLocate" data-i="locate"></button>
       <select id="place"></select>
       <div class="seg" id="mode"><button data-mode="live" class="on" data-i="live"></button><button data-mode="sim" data-i="sim"></button></div>
@@ -264,6 +271,7 @@
     </div>
   </main>
   <footer data-i="footer"></footer>
+  <div class="ios-tip" id="iosTip"><span data-i="iosHint"></span><button id="iosClose">×</button></div>
 </div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -330,6 +338,7 @@ const T = {
   aOk:p=>`${p}: всё спокойно.`, sms:"МЧС: Возможен сель. Не подходите к рекам. 112",
   fTitle:lv=>`Пожар: ${lv}`, fBody:p=>`${p}. Жарко, сухо, ветрено. Не разводите огонь. Увидели дым — 112.`,
   locale:"ru-RU",
+  install:"⬇ Скачать приложение", iosHint:"На iPhone: нажмите «Поделиться» <b>⬆</b> внизу Safari, затем «На экран «Домой»». Приложение появится рядом с остальными.",
   hMap:"Что происходит в мире", lyFires:"Пожары со спутника", lyEvents:"Стихийные бедствия", lyRain:"Дождь сейчас",
   mapHint:"Нажмите на любую точку мира — посчитаем риск селя и пожара именно там.",
   statFires:n=>`пожаров: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`событий: ${n}`, statOff:"нет связи",
@@ -381,6 +390,7 @@ const T = {
   aOk:p=>`${p}: бәрі тыныш.`, sms:"ТЖМ: Сел болуы мүмкін. Өзенге жақындамаңыз. 112",
   fTitle:lv=>`Өрт: ${lv}`, fBody:p=>`${p}. Ыстық, құрғақ, желді. От жақпаңыз. Түтін көрсеңіз — 112.`,
   locale:"kk-KZ",
+  install:"⬇ Қосымшаны жүктеу", iosHint:"iPhone-да: Safari төменіндегі «Бөлісу» <b>⬆</b> батырмасын басып, «На экран «Домой»» (Add to Home Screen) таңдаңыз. Қосымша басқаларының қасында пайда болады.",
   hMap:"Әлемде не болып жатыр", lyFires:"Спутниктен өрттер", lyEvents:"Табиғи апаттар", lyRain:"Қазір жаңбыр",
   mapHint:"Әлемнің кез келген нүктесін басыңыз — дәл сол жердегі сел мен өрт қаупін есептейміз.",
   statFires:n=>`өрт: ${n.toLocaleString("ru-RU")}`, statEvents:n=>`оқиға: ${n}`, statOff:"байланыс жоқ",
@@ -1030,6 +1040,18 @@ setInterval(() => { if (state.alerts && state.mode === "live") load(); }, 15 * 6
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold: .12});
 document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
+// Установка как приложение: Android / Chrome / Edge — системное окно, iPhone — подсказка
+let installPrompt = null;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; $("btnInstall").hidden = false; });
+addEventListener("appinstalled", () => { $("btnInstall").hidden = true; installPrompt = null; });
+if (isIOS && !standalone) $("btnInstall").hidden = false;
+$("btnInstall").onclick = async () => {
+  if (installPrompt) { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $("btnInstall").hidden = true; }
+  else $("iosTip").classList.add("show");
+};
+$("iosClose").onclick = () => $("iosTip").classList.remove("show");
 try { const m = JSON.parse(localStorage.getItem("me")); if (m) { state.me = makeMe(m.lat, m.lon, m.addr); state.place = state.me; addRelief(state.me).then(() => state.place === state.me && render()); } } catch (_) {}
 applyStatic();
 load();
