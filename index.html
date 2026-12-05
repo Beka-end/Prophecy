@@ -251,6 +251,14 @@
   .reveal.in{opacity:1;transform:none}
   .loading .big{opacity:.4}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  /* Тревога внутри приложения: крупно, сверху, пока не нажмёшь «Понятно» */
+  .toast{position:fixed;left:50%;top:16px;z-index:9999;width:min(560px,calc(100% - 24px));transform:translate(-50%,-140%);transition:transform .45s cubic-bezier(.2,.8,.2,1);background:#1b2028;border:2px solid var(--toastc,#f85149);border-radius:14px;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 0 6px color-mix(in srgb,var(--toastc,#f85149) 25%,transparent)}
+  .toast.show{transform:translate(-50%,0);animation:tpulse 1.2s ease-in-out 3}
+  @keyframes tpulse{50%{box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 0 14px color-mix(in srgb,var(--toastc,#f85149) 10%,transparent)}}
+  .toast .tt{font-family:var(--pixel,inherit);font-size:24px;font-weight:700;color:var(--toastc,#f85149);margin-bottom:6px}
+  .toast .tb{font-size:16px;line-height:1.45;color:#e6e6e6}
+  .toast button{margin-top:12px;width:100%;padding:10px;font-size:17px;border-radius:10px;border:0;background:var(--toastc,#f85149);color:#0b0d10;font-weight:700;cursor:pointer}
+  @media (prefers-reduced-motion: reduce){.toast,.toast.show{transition:none;animation:none}}
 </style>
 </head>
 <body>
@@ -281,6 +289,7 @@
 
 <div class="wrap">
   <div id="banner" class="banner"></div>
+  <div id="toast" class="toast" role="alertdialog" aria-live="assertive"><div class="tt" id="toastT"></div><div class="tb" id="toastB"></div><button id="toastOk"></button></div>
   <section class="map-sec">
     <h2 data-i="hMap"></h2>
     <div class="map-bar">
@@ -402,7 +411,7 @@ const T = {
   hSel:"Mudflow", hWhy:"Why", hTodo:"What to do", hFire:"Wildfire",
   kNow:"Now", kWhen:"Dangerous when", kProb:"Confidence",
   eyebrow:p=>`Mudflow · ${p}`,
-  heroWhen:w=>`Dangerous <b>${w}</b>`, heroCalm:"Next 3 days: calm", heroFlat:"Flat land: no mudflows here", eyebrowFire:p=>`Wildfire · ${p}`, heroFireNear:(n,d)=>`Satellite sees <b>${n}</b> fires, nearest <b>${d} km</b> away`, heroFireWx:"Hot, dry and windy: fire spreads easily", fBodyNear:(p,n,d)=>`${p}. Satellite: ${n} fires, nearest ${d} km away. Keep away from smoke and be ready to leave. Call 112.`, heroProb:p=>` · confidence <b>${p}%</b>`,
+  heroWhen:w=>`Dangerous <b>${w}</b>`, heroCalm:"Next 3 days: calm", gotIt:"Got it", heroFlat:"Flat land: no mudflows here", eyebrowFire:p=>`Wildfire · ${p}`, heroFireNear:(n,d)=>`Satellite sees <b>${n}</b> fires, nearest <b>${d} km</b> away`, heroFireWx:"Hot, dry and windy: fire spreads easily", fBodyNear:(p,n,d)=>`${p}. Satellite: ${n} fires, nearest ${d} km away. Keep away from smoke and be ready to leave. Call 112.`, heroProb:p=>` · confidence <b>${p}%</b>`,
   lgP:"Rain", lgIdx:"Danger", lgBand:"Forecast spread", lgThr:"Threshold",
   nowHint:(s,p)=>`${s} of 100 · rain in 24 h: ${p} mm`,
   dangerNow:"right now", inH:r=>`in ${r} h`, notExpected:"not expected",
@@ -456,7 +465,7 @@ const T = {
   hSel:"Сель", hWhy:"Почему", hTodo:"Что делать", hFire:"Пожар",
   kNow:"Сейчас", kWhen:"Когда опасно", kProb:"Точность",
   eyebrow:p=>`Сель · ${p}`,
-  heroWhen:w=>`Опасно <b>${w}</b>`, heroCalm:"Ближайшие 3 дня — спокойно", heroFlat:"Равнина: селей здесь не бывает", eyebrowFire:p=>`Пожар · ${p}`, heroFireNear:(n,d)=>`Спутник видит <b>${n}</b> очагов, ближайший в <b>${d} км</b>`, heroFireWx:"Жарко, сухо и ветрено: огонь легко разгорится", fBodyNear:(p,n,d)=>`${p}. Спутник: ${n} очагов, ближайший в ${d} км. Держитесь подальше от дыма и будьте готовы уехать. 112.`, heroProb:p=>` · точность <b>${p}%</b>`,
+  heroWhen:w=>`Опасно <b>${w}</b>`, heroCalm:"Ближайшие 3 дня — спокойно", gotIt:"Понятно", heroFlat:"Равнина: селей здесь не бывает", eyebrowFire:p=>`Пожар · ${p}`, heroFireNear:(n,d)=>`Спутник видит <b>${n}</b> очагов, ближайший в <b>${d} км</b>`, heroFireWx:"Жарко, сухо и ветрено: огонь легко разгорится", fBodyNear:(p,n,d)=>`${p}. Спутник: ${n} очагов, ближайший в ${d} км. Держитесь подальше от дыма и будьте готовы уехать. 112.`, heroProb:p=>` · точность <b>${p}%</b>`,
   lgP:"Дождь", lgIdx:"Опасность", lgBand:"Разброс прогнозов", lgThr:"Порог",
   nowHint:(s,p)=>`${s} из 100 · дождь за сутки ${p} мм`,
   dangerNow:"уже сейчас", inH:r=>`через ${r} ч`, notExpected:"не ждём",
@@ -510,7 +519,7 @@ const T = {
   hSel:"Сел", hWhy:"Неге", hTodo:"Не істеу керек", hFire:"Өрт",
   kNow:"Қазір", kWhen:"Қашан қауіпті", kProb:"Дәлдік",
   eyebrow:p=>`Сел · ${p}`,
-  heroWhen:w=>`Қауіп <b>${w}</b>`, heroCalm:"Алдағы 3 күн — тыныш", heroFlat:"Жазық жер: мұнда сел болмайды", eyebrowFire:p=>`Өрт · ${p}`, heroFireNear:(n,d)=>`Спутник <b>${n}</b> ошақ көрді, ең жақыны <b>${d} км</b>`, heroFireWx:"Ыстық, құрғақ, желді: өрт оңай тұтанады", fBodyNear:(p,n,d)=>`${p}. Спутник: ${n} ошақ, ең жақыны ${d} км. Түтіннен аулақ болыңыз, кетуге дайын болыңыз. 112.`, heroProb:p=>` · дәлдік <b>${p}%</b>`,
+  heroWhen:w=>`Қауіп <b>${w}</b>`, heroCalm:"Алдағы 3 күн — тыныш", gotIt:"Түсінікті", heroFlat:"Жазық жер: мұнда сел болмайды", eyebrowFire:p=>`Өрт · ${p}`, heroFireNear:(n,d)=>`Спутник <b>${n}</b> ошақ көрді, ең жақыны <b>${d} км</b>`, heroFireWx:"Ыстық, құрғақ, желді: өрт оңай тұтанады", fBodyNear:(p,n,d)=>`${p}. Спутник: ${n} ошақ, ең жақыны ${d} км. Түтіннен аулақ болыңыз, кетуге дайын болыңыз. 112.`, heroProb:p=>` · дәлдік <b>${p}%</b>`,
   lgP:"Жаңбыр", lgIdx:"Қауіп", lgBand:"Болжамдар айырмасы", lgThr:"Шек",
   nowHint:(s,p)=>`100-ден ${s} · тәуліктегі жаңбыр ${p} мм`,
   dangerNow:"қазір", inH:r=>`${r} сағаттан кейін`, notExpected:"күтілмейді",
@@ -1109,9 +1118,36 @@ function notifyProblem() {
   if (Notification.permission === "denied") return d.denied;
   return null;
 }
-async function showNotify(title, body, tag) {
+// Звук тревоги: три нарастающих сигнала (Web Audio, без файлов)
+let actx = null;
+function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (_) {} }
+addEventListener("pointerdown", unlockAudio, {once: true});
+function alarmSound() {
+  unlockAudio(); if (!actx) return;
+  const t0 = actx.currentTime + 0.05;
+  [0, 0.35, 0.7, 1.2, 1.55, 1.9].forEach((dt, k) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "square"; o.frequency.value = [660, 880, 1100][k % 3];
+    g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.25, t0 + dt + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.28);
+    o.connect(g).connect(actx.destination); o.start(t0 + dt); o.stop(t0 + dt + 0.3);
+  });
+}
+// Видимая тревога внутри приложения + звук + вибрация
+function inAppAlert(title, body, color) {
+  const el = $("toast");
+  el.style.setProperty("--toastc", color || "#f85149");
+  $("toastT").textContent = title; $("toastB").textContent = body; $("toastOk").textContent = L_().gotIt;
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  alarmSound();
+  try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 800]); } catch (_) {}
+}
+$("toastOk").onclick = () => $("toast").classList.remove("show");
+async function showNotify(title, body, tag, color) {
+  if (document.visibilityState === "visible") inAppAlert(title, body, color);
   if (notifyProblem() || Notification.permission !== "granted") return false;
-  const opts = {body, tag, icon: "icon-192.png", badge: "icon-192.png", renotify: true};
+  // silent:false — со звуком системы; requireInteraction — не исчезает сама; vibrate — вибрация на Android
+  const opts = {body, tag, icon: "icon-192.png", badge: "icon-192.png", renotify: true, silent: false, requireInteraction: true, vibrate: [400, 150, 400, 150, 800], timestamp: Date.now()};
   // через сервис-воркер (обязательно на Android), с запасным вариантом для компьютера
   if ("serviceWorker" in navigator) {
     try {
@@ -1128,9 +1164,9 @@ async function browserNotify() {
   if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
   const real = alertContent();
   const a = real.danger ? real : {title: t.aTitle(level(80)[lg]), body: t.aBody(pname(state.place), t.inH("15–21"), "90%")};
-  const ok = await showNotify(t.testPrefix + a.title, a.body, "test");
+  const ok = await showNotify(t.testPrefix + a.title, a.body, "test", a.color || level(80).color);
   renderAlertsBtn();
-  if (!ok) alert(notifyProblem() || t.diag.denied);
+  if (!ok) $("alertsDiag").textContent = notifyProblem() || t.diag.denied;
 }
 function renderAlertsBtn() { const b = $("btnAlerts"); b.textContent = state.alerts ? L_().alertsOn : L_().alertsOff; b.classList.toggle("on", state.alerts); $("alertsDiag").textContent = notifyProblem() || ""; }
 async function toggleAlerts() {
@@ -1149,10 +1185,10 @@ function checkAlerts() {
   if (res.source.kind === "fallback") return; // нет связи — не тревожим людей выдуманными данными
   const t = L_(), p = pname(state.place), pre = res.source.kind === "sim" ? t.simPrefix : "";
   const selKey = res.maxSel >= HIGH ? `${state.place.id}:${lvlIdx(res.maxSel)}` : "";
-  if (selKey && localStorage.getItem("lastSel") !== selKey) { const a = alertContent(); showNotify(pre + a.title, a.body, "sel"); }
+  if (selKey && localStorage.getItem("lastSel") !== selKey) { const a = alertContent(); showNotify(pre + a.title, a.body, "sel", a.color); }
   localStorage.setItem("lastSel", selKey);
   const fe = fireEff(res, state.firms), fs = fe.score, fireKey = fs >= HIGH ? `${state.place.id}:${lvlIdx(fs)}` : "";
-  if (fireKey && localStorage.getItem("lastFire") !== fireKey) showNotify(pre + t.fTitle(level(fs)[state.lang]), fe.sat ? t.fBodyNear(p, fe.count, fe.nearest) : t.fBody(p), "fire");
+  if (fireKey && localStorage.getItem("lastFire") !== fireKey) showNotify(pre + t.fTitle(level(fs)[state.lang]), fe.sat ? t.fBodyNear(p, fe.count, fe.nearest) : t.fBody(p), "fire", level(fs).color);
   localStorage.setItem("lastFire", fireKey);
 }
 
