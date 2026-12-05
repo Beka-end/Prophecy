@@ -10,14 +10,55 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <title>Prophecy</title>
 <style>
+/* tiny5-cyrillic-ext-400-normal */
+@font-face {
+  font-family: 'Tiny5';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(vendor/tiny5/tiny5-cyrillic-ext-400-normal.woff2) format('woff2');
+  unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+/* tiny5-cyrillic-400-normal */
+@font-face {
+  font-family: 'Tiny5';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(vendor/tiny5/tiny5-cyrillic-400-normal.woff2) format('woff2');
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+/* tiny5-latin-ext-400-normal */
+@font-face {
+  font-family: 'Tiny5';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(vendor/tiny5/tiny5-latin-ext-400-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* tiny5-latin-400-normal */
+@font-face {
+  font-family: 'Tiny5';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(vendor/tiny5/tiny5-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
   :root{
     --bg:#0b0d10; --panel:#11151a; --line:#1f252d; --line2:#2a313b;
     --ink:#e8e6e1; --dim:#8b929c; --faint:#59606a;
     --low:#3fb68b; --mod:#e3b341; --high:#f0883e; --ext:#f85149; --rain:#4c8dff;
-    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --mono:"Tiny5",ui-monospace,Menlo,monospace; --px:"Tiny5",system-ui,sans-serif;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--px);-webkit-font-smoothing:none;font-size:19px}
+  *{letter-spacing:0!important}
+  .logo{height:42px;image-rendering:pixelated;display:block}
   button,select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line2);border-radius:6px;padding:7px 12px;cursor:pointer;transition:border-color .15s,background .15s}
   button:hover,select:hover{border-color:var(--dim)}
   select option{background:var(--panel)}
@@ -25,77 +66,77 @@
 
   /* ---------- верхняя панель */
   .top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 28px}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.01em}
-  .brand small{font-weight:400;color:var(--dim);font-size:13px;margin-left:6px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .brand small{color:var(--dim);font-size:17px}
   .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .controls > *{background:rgba(11,13,16,.6);backdrop-filter:blur(6px)}
   .seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
   .seg button{border:0;border-radius:0;padding:7px 11px;color:var(--dim)}
   .seg button.on{background:var(--ink);color:var(--bg)}
   #btnLocate{border-color:var(--ink)}
-  #btnInstall{background:var(--ink)!important;color:var(--bg);border-color:var(--ink);font-weight:600}
+  #btnInstall{background:var(--ink)!important;color:var(--bg);border-color:var(--ink);font-weight:400}
   #btnInstall[hidden]{display:none}
-  .ios-tip{position:fixed;left:16px;right:16px;bottom:20px;z-index:1000;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:14px 40px 14px 16px;font-size:15px;line-height:1.5;display:none}
+  .ios-tip{position:fixed;left:16px;right:16px;bottom:20px;z-index:1000;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:14px 40px 14px 16px;font-size:17px;line-height:1.5;display:none}
   .ios-tip.show{display:block}
-  .ios-tip button{position:absolute;top:8px;right:8px;border:0;font-size:18px;padding:4px 8px}
+  .ios-tip button{position:absolute;top:8px;right:8px;border:0;font-size:20px;padding:4px 8px}
 
   /* ---------- hero с 3D */
   .hero{position:relative;height:min(62vh,600px);min-height:420px;overflow:hidden;border-bottom:1px solid var(--line)}
   #terrain{position:absolute;inset:0;width:100%;height:100%;display:block}
   .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none}
   .hero-info{position:absolute;left:28px;bottom:30px;z-index:3;max-width:640px}
-  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-  .big{font-size:clamp(44px,8vw,92px);font-weight:700;letter-spacing:-.035em;line-height:.95;margin:10px 0 12px;transition:color .4s}
-  .hero-sub{font-size:18px;color:var(--ink);opacity:.9}
-  .hero-sub b{font-family:var(--mono);font-weight:500}
+  .eyebrow{font-family:var(--mono);font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  .big{font-size:clamp(48px,9vw,104px);font-weight:400;letter-spacing:-.035em;line-height:.95;margin:10px 0 12px;transition:color .4s}
+  .hero-sub{font-size:20px;color:var(--ink);opacity:.9}
+  .hero-sub b{font-family:var(--mono);font-weight:400}
   .scale{position:absolute;right:28px;bottom:34px;z-index:3;display:flex;gap:3px;align-items:flex-end}
   .scale div{width:34px;height:4px;border-radius:1px;opacity:.25;transition:opacity .3s,height .3s}
   .scale div.on{opacity:1;height:8px}
-  .coords{position:absolute;right:28px;top:76px;z-index:3;text-align:right;font-family:var(--mono);font-size:11px;color:var(--faint);line-height:1.6}
+  .coords{position:absolute;right:28px;top:76px;z-index:3;text-align:right;font-family:var(--mono);font-size:13px;color:var(--faint);line-height:1.6}
 
   /* ---------- основная часть */
   .wrap{max-width:1240px;margin:0 auto;padding:0 28px}
-  .banner{display:none;margin:22px 0 0;padding:10px 14px;border:1px dashed var(--line2);border-radius:6px;font-size:14px;color:var(--dim)}
+  .banner{display:none;margin:22px 0 0;padding:10px 14px;border:1px dashed var(--line2);border-radius:6px;font-size:16px;color:var(--dim)}
   .banner.show{display:block}
   .banner.err{border-color:var(--ext);color:#ffb3ad}
   main{display:grid;grid-template-columns:1fr 300px;gap:40px;padding:30px 0 40px}
   @media (max-width:960px){main{grid-template-columns:1fr} .phone-col{order:-1}}
   section{margin-bottom:40px}
-  h2{font-size:13px;font-family:var(--mono);font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 14px;display:flex;align-items:center;gap:10px}
+  h2{font-size:15px;font-family:var(--mono);font-weight:400;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 14px;display:flex;align-items:center;gap:10px}
   h2::after{content:"";flex:1;height:1px;background:var(--line)}
 
   .loc{display:none;padding:16px 18px;border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:6px;margin-bottom:30px}
   .loc.show{display:block}
-  .loc .addr{font-size:17px}
-  .loc .dist{color:var(--dim);font-size:14px;margin-top:4px}
-  .loc .msg{margin-top:10px;font-size:15px}
+  .loc .addr{font-size:19px}
+  .loc .dist{color:var(--dim);font-size:16px;margin-top:4px}
+  .loc .msg{margin-top:10px;font-size:17px}
 
   .tiles{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:6px}
   @media (max-width:640px){.tiles{grid-template-columns:1fr}}
   .tile{padding:18px;border-right:1px solid var(--line)}
   .tile:last-child{border-right:0}
   @media (max-width:640px){.tile{border-right:0;border-bottom:1px solid var(--line)} .tile:last-child{border-bottom:0}}
-  .tile .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
-  .tile .val{font-size:30px;font-weight:600;letter-spacing:-.02em;margin:8px 0 4px;font-variant-numeric:tabular-nums}
-  .tile .hint{font-size:13px;color:var(--dim)}
+  .tile .lbl{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+  .tile .val{font-size:30px;font-weight:400;letter-spacing:-.02em;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+  .tile .hint{font-size:15px;color:var(--dim)}
 
   .chart-box{margin-top:18px;border:1px solid var(--line);border-radius:6px;padding:14px 14px 8px}
-  svg text{font-family:var(--mono);font-size:10px;fill:var(--faint)}
-  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin:4px 4px 6px}
+  svg text{font-family:var(--mono);font-size:14px;fill:var(--faint)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--dim);margin:4px 4px 6px}
   .legend i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}
 
   .why{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
   .why div{background:var(--bg);padding:12px 14px}
-  .why span{display:block;font-size:12px;color:var(--dim)}
-  .why b{display:block;font-family:var(--mono);font-weight:500;font-size:17px;margin-top:4px}
+  .why span{display:block;font-size:14px;color:var(--dim)}
+  .why b{display:block;font-family:var(--mono);font-weight:400;font-size:19px;margin-top:4px}
 
   .todo{list-style:none;margin:0;padding:0;counter-reset:n}
-  .todo li{counter-increment:n;display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:17px;line-height:1.4}
-  .todo li::before{content:counter(n,decimal-leading-zero);font-family:var(--mono);font-size:13px;color:var(--faint);padding-top:3px}
+  .todo li{counter-increment:n;display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:19px;line-height:1.4}
+  .todo li::before{content:counter(n,decimal-leading-zero);font-family:var(--mono);font-size:15px;color:var(--faint);padding-top:3px}
 
   .fire-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
-  .fire-head .lv{font-size:28px;font-weight:700;letter-spacing:-.02em}
-  .fire-head .sub{color:var(--dim);font-size:14px}
+  .fire-head .lv{font-size:28px;font-weight:400;letter-spacing:-.02em}
+  .fire-head .sub{color:var(--dim);font-size:16px}
 
   /* ---------- телефон */
   .phone-col{position:sticky;top:20px;align-self:start}
@@ -103,65 +144,65 @@
   .phone{width:270px;height:540px;margin:0 auto;border:1px solid var(--line2);border-radius:38px;padding:10px;background:#07080a}
   .screen{height:100%;border-radius:29px;background:radial-gradient(120% 80% at 50% 0%,#1a2029,#0b0d10);overflow:hidden;position:relative}
   .notch{width:84px;height:22px;background:#07080a;border-radius:0 0 14px 14px;margin:0 auto}
-  .clock{text-align:center;font-size:56px;font-weight:200;letter-spacing:-.02em;margin-top:22px;font-variant-numeric:tabular-nums}
-  .date{text-align:center;font-size:13px;color:var(--dim)}
-  .notif{margin:26px 10px 0;background:#1b2028;border:1px solid var(--line2);border-radius:16px;padding:11px 13px;font-size:12.5px;line-height:1.4;transform:translateY(-12px) scale(.97);opacity:0;transition:all .45s cubic-bezier(.2,.8,.2,1)}
+  .clock{text-align:center;font-size:64px;font-weight:400;letter-spacing:-.02em;margin-top:22px;font-variant-numeric:tabular-nums}
+  .date{text-align:center;font-size:15px;color:var(--dim)}
+  .notif{margin:26px 10px 0;background:#1b2028;border:1px solid var(--line2);border-radius:16px;padding:11px 13px;font-size:14px;line-height:1.4;transform:translateY(-12px) scale(.97);opacity:0;transition:all .45s cubic-bezier(.2,.8,.2,1)}
   .notif.show{transform:none;opacity:1}
-  .notif .app{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim);margin-bottom:5px}
+  .notif .app{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--dim);margin-bottom:5px}
   .notif .app i{width:16px;height:16px;border-radius:4px;display:inline-block;background:var(--ext)}
-  .notif b{display:block;font-size:14px;margin-bottom:2px}
-  .sms{margin:8px 10px 0;background:#2a313b;border-radius:14px;padding:9px 12px;font-size:11.5px;opacity:0;transition:opacity .4s .25s}
+  .notif b{display:block;font-size:16px;margin-bottom:2px}
+  .sms{margin:8px 10px 0;background:#2a313b;border-radius:14px;padding:9px 12px;font-size:14px;opacity:0;transition:opacity .4s .25s}
   .sms.show{opacity:1}
-  .p-none{text-align:center;font-size:12px;color:var(--faint);margin-top:30px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase}
+  .p-none{text-align:center;font-size:14px;color:var(--faint);margin-top:30px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase}
   .shake{animation:shake .45s}
   @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
   .side-ctrl{margin-top:16px;display:grid;gap:8px}
   .side-ctrl button{width:100%;padding:11px}
-  #btnAlerts{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+  #btnAlerts{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:400}
   #btnAlerts.on{background:transparent;color:var(--low);border-color:var(--low)}
-  .side-note{font-size:12px;color:var(--faint);text-align:center;line-height:1.5;margin:4px 0 0}
+  .side-note{font-size:14px;color:var(--faint);text-align:center;line-height:1.5;margin:4px 0 0}
 
-  footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:12px;color:var(--faint);line-height:1.6}
+  footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:14px;color:var(--faint);line-height:1.6}
 
  @media (max-width:700px){
     .top{padding:14px 16px;gap:10px}
     .brand small{display:none}
     .controls{width:100%}
-    #place{flex:1;min-width:0}
+    #place{flex:1 1 150px;min-width:0}
     #btnInstall{flex-basis:100%}
     .coords,.scale{display:none}
     .hero{height:520px}
     .hero-info{left:16px;right:16px;bottom:22px}
-    .hero-sub{font-size:16px}
+    .hero-sub{font-size:18px}
     .wrap{padding:0 16px}
   }
   /* карта мира */
   .map-sec{margin:34px 0 0}
-  .map-bar{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:14px;color:var(--dim)}
+  .map-bar{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:16px;color:var(--dim)}
   .map-bar label{display:flex;gap:7px;align-items:center;cursor:pointer}
   .map-bar input{accent-color:#e8e6e1}
   .map-bar i{display:inline-block;width:8px;height:8px;border-radius:50%}
-  .map-status{margin-left:auto;font-size:11px;color:var(--faint)}
+  .map-status{margin-left:auto;font-size:13px;color:var(--faint)}
   #map{height:min(62vh,560px);min-height:380px;border:1px solid var(--line);border-radius:6px;background:#0e1114}
   #map:focus{outline:none}
   .base-tiles{filter:invert(1) hue-rotate(180deg) grayscale(.85) brightness(.78) contrast(.92)}
-  .map-hint{font-size:13px;color:var(--faint);margin-top:8px}
-  .leaflet-container{font-family:inherit;background:#0e1114}
+  .map-hint{font-size:15px;color:var(--faint);margin-top:8px}
+  .leaflet-container{font-family:var(--px);font-size:16px;background:#0e1114}
   .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#11151a;color:var(--ink);border:1px solid var(--line2);box-shadow:none}
   .leaflet-popup-content-wrapper{border-radius:6px}
-  .leaflet-popup-content{margin:12px 14px;font-size:13px;line-height:1.5;min-width:200px}
-  .leaflet-popup-content b{font-size:14px}
+  .leaflet-popup-content{margin:12px 14px;font-size:15px;line-height:1.5;min-width:200px}
+  .leaflet-popup-content b{font-size:16px}
   .leaflet-popup-content a{color:#9ecbff}
   .leaflet-popup-close-button{color:var(--dim)!important}
   .leaflet-bar a{background:#11151a;color:var(--ink);border-color:var(--line2)}
   .leaflet-bar a:hover{background:#1b2028}
-  .leaflet-control-attribution{background:rgba(11,13,16,.7)!important;color:var(--faint)!important;font-size:10px}
+  .leaflet-control-attribution{background:rgba(11,13,16,.7)!important;color:var(--faint)!important;font-size:12px}
   .leaflet-control-attribution a{color:var(--dim)!important}
   .pp .row{display:flex;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding:6px 0}
   .pp .row:first-of-type{margin-top:8px}
   .pp .k{color:var(--dim)}
-  .pp .src{font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:4px}
-  .pp button{margin-top:10px;width:100%;background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+  .pp .src{font-family:var(--mono);font-size:12px;color:var(--faint);margin-top:4px}
+  .pp button{margin-top:10px;width:100%;background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:400}
   .ev{width:14px;height:14px;position:relative}
   .ev::before,.ev::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--c)}
   .ev::after{inset:0;background:none;border:1.5px solid var(--c);animation:evp 2.4s ease-out infinite}
@@ -178,10 +219,8 @@
   <canvas id="terrain"></canvas>
   <div class="top">
     <div class="brand">
-      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6">
-        <path d="M2 20 L9 9 L13 14 L17 6 L24 20"/><path d="M5 23 H21" opacity=".5"/><circle cx="17" cy="6" r="2.2" fill="#f0883e" stroke="none"/>
-      </svg>
-      Prophecy <small data-i="tagline"></small>
+      <img class="logo" src="logo.png" alt="Prophecy" width="190" height="68">
+      <small data-i="tagline"></small>
     </div>
     <div class="controls">
       <button id="btnInstall" data-i="install" hidden></button>
@@ -667,7 +706,7 @@ const Terrain = (() => {
         ctx.beginPath(); ctx.ellipse(q[0], q[1], 6 + 22 * ph, (6 + 22 * ph) * 0.38, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = "rgba(232,230,225,.8)"; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0], q[1] - 54); ctx.stroke();
         ctx.fillStyle = color; ctx.beginPath(); ctx.arc(q[0], q[1], 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.font = "11px ui-monospace,Menlo,monospace"; ctx.fillStyle = "#e8e6e1"; ctx.fillText(label.toUpperCase(), q[0] + 8, q[1] - 46);
+        ctx.font = "14px Tiny5,monospace"; ctx.fillStyle = "#e8e6e1"; ctx.fillText(label.toUpperCase(), q[0] + 8, q[1] - 46);
       }
     }
   }
