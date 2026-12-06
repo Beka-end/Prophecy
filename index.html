@@ -436,7 +436,7 @@ const T = {
   nowHint:(s,p)=>`${s} of 100 · rain in 24 h: ${p} mm`,
   dangerNow:"right now", inH:r=>`in ${r} h`, notExpected:"not expected",
   whenHint:t=>`≈ ${t}`, noCross:"calm for 3 days",
-  probHint:(k,n)=>`${k} of ${n} forecasts agree`, na:"—", noEns:"couldn't cross-check",
+  probHint:(k,n)=>`${k} of ${n} forecasts agree`, probCalm:(k,n)=>`${k} of ${n} forecasts: calm`, na:"—", noEns:"couldn't cross-check",
   wR3:"Downpour in 3 h", wR24:"Rain in 24 h", wFL:"Warm in the mountains up to", wSM:"Ground wetness", mm:"mm", m:"m",
   fT:"Temperature", fRH:"Humidity", fW:"Wind", kmh:"km/h", fDry:"Days without rain", fSnow:"Snow on the ground: fire unlikely",
   fPeak:p=>`peak: ${p}`, firms:(n,d)=>n?`NASA satellite: ${enFires(n)} within 100 km over 5 days, nearest ${d} km`:"NASA satellite: no fires nearby", firmsErr:"NASA satellite: no connection",
@@ -490,7 +490,7 @@ const T = {
   nowHint:(s,p)=>`${s} из 100 · дождь за сутки ${p} мм`,
   dangerNow:"уже сейчас", inH:r=>`через ${r} ч`, notExpected:"не ждём",
   whenHint:t=>`≈ ${t}`, noCross:"3 дня всё спокойно",
-  probHint:(k,n)=>`совпало в ${k} из ${n} прогнозов`, na:"—", noEns:"сверить не удалось",
+  probHint:(k,n)=>`совпало в ${k} из ${n} прогнозов`, probCalm:(k,n)=>`${k} из ${n} прогнозов: спокойно`, na:"—", noEns:"сверить не удалось",
   wR3:"Ливень за 3 часа", wR24:"Дождь за сутки", wFL:"В горах тепло до", wSM:"Земля мокрая на", mm:"мм", m:"м",
   fT:"Температура", fRH:"Влажность", fW:"Ветер", kmh:"км/ч", fDry:"Дней без дождя", fSnow:"Лежит снег — пожар маловероятен",
   fPeak:p=>`пик — ${p}`, firms:(n,d)=>n?`Спутник NASA: ${ruFires(n)} в 100 км за 5 дней, ближайший ${d} км`:"Спутник NASA: очагов рядом нет", firmsErr:"Спутник NASA: нет связи",
@@ -544,7 +544,7 @@ const T = {
   nowHint:(s,p)=>`100-ден ${s} · тәуліктегі жаңбыр ${p} мм`,
   dangerNow:"қазір", inH:r=>`${r} сағаттан кейін`, notExpected:"күтілмейді",
   whenHint:t=>`≈ ${t}`, noCross:"3 күн бойы тыныш",
-  probHint:(k,n)=>`${n} болжамның ${k}-і сәйкес келді`, na:"—", noEns:"салыстыру мүмкін болмады",
+  probHint:(k,n)=>`${n} болжамның ${k}-і сәйкес келді`, probCalm:(k,n)=>`${n} болжамның ${k}-і: тыныш`, na:"—", noEns:"салыстыру мүмкін болмады",
   wR3:"3 сағаттағы нөсер", wR24:"Тәуліктегі жаңбыр", wFL:"Тауда жылы биіктік", wSM:"Жердің дымқылдығы", mm:"мм", m:"м",
   fT:"Температура", fRH:"Ылғалдылық", fW:"Жел", kmh:"км/сағ", fDry:"Жаңбырсыз күндер", fSnow:"Қар жатыр — өрт екіталай",
   fPeak:p=>`шыңы — ${p}`, firms:(n,d)=>n?`NASA спутнигі: 5 күнде 100 км ішінде ${n} ошақ, ең жақыны ${d} км`:"NASA спутнигі: жақын жерде ошақ жоқ", firmsErr:"NASA спутнигі: байланыс жоқ",
@@ -1085,8 +1085,10 @@ function render() {
   $("kNowHint").textContent = t.nowHint(res.sel[res.nowIdx], sumBack(res.h.P, res.nowIdx, 24).toFixed(1));
   $("kWhen").textContent = w || t.notExpected;
   $("kWhenHint").textContent = res.firstHigh >= 0 ? t.whenHint(fmtTime(res.h.t[res.firstHigh])) : t.noCross;
-  $("kProb").textContent = res.prob != null ? `${res.prob}%` : t.na;
-  $("kProbHint").textContent = res.prob != null ? t.probHint(Math.round(res.prob * res.members / 100), res.members) : t.noEns;
+  // Нет опасности → показываем уверенность в спокойствии (100% вместо пугающих 0%)
+  const danger = res.firstHigh >= 0, pr = res.prob == null ? null : danger ? res.prob : 100 - res.prob;
+  $("kProb").textContent = pr != null ? `${pr}%` : t.na;
+  $("kProbHint").textContent = pr != null ? (danger ? t.probHint : t.probCalm)(Math.round(pr * res.members / 100), res.members) : t.noEns;
 
   renderForecast(res, fe);
   renderChart(res);
